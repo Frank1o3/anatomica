@@ -14,7 +14,8 @@ public final class VariantDeformableModel implements IDeformableModel {
     private final ModelVertex[] vertices;
     private final int[] indices;
 
-    public VariantDeformableModel(Identifier id, Component name, float topTaper, float depthScale) {
+    public VariantDeformableModel(Identifier id, Component name, float topTaper, float depthScale,
+            float bottomShorten) {
         this.id = id;
         this.name = name;
         BoxDeformableModel base = new BoxDeformableModel();
@@ -26,9 +27,11 @@ public final class VariantDeformableModel implements IDeformableModel {
             Vec3 p = source.restPosition();
             float height = Math.clamp((p.y() + SoftbodyGridLayout.HALF_HEIGHT)
                     / (2.0f * SoftbodyGridLayout.HALF_HEIGHT), 0.0f, 1.0f);
-            float xScale = 1.0f - topTaper * (1.0f - height);
+            float shapedHeight = height - bottomShorten * height * height * (3.0f - 2.0f * height);
+            float shapedY = -SoftbodyGridLayout.HALF_HEIGHT + shapedHeight * 2.0f * SoftbodyGridLayout.HALF_HEIGHT;
+            float xScale = 1.0f - topTaper * (1.0f - shapedHeight);
             float z = p.z() < 0.0f ? p.z() * depthScale : p.z();
-            Vec3 shaped = new Vec3(p.x() * xScale, p.y(), z);
+            Vec3 shaped = new Vec3(p.x() * xScale, shapedY, z);
             NodeWeighting.Result weights = NodeWeighting.nearest(shaped, nodeRest, 3);
             vertices[i] = new ModelVertex(shaped, source.u(), source.v(), source.direction(),
                     weights.influences(), weights.weights());

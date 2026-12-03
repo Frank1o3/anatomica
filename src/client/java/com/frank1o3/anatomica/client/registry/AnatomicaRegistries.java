@@ -67,9 +67,11 @@ public final class AnatomicaRegistries {
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
         Registry.register(INNER_MODELS, Anatomica.id("tapered"), () -> new VariantDeformableModel(
-                Anatomica.id("tapered"), Component.translatable("model.anatomica.tapered"), 0.20f, 1.0f));
+                Anatomica.id("tapered"), Component.translatable("model.anatomica.tapered"), 0.20f, 1.0f, 0.0f));
         Registry.register(INNER_MODELS, Anatomica.id("shallow"), () -> new VariantDeformableModel(
-                Anatomica.id("shallow"), Component.translatable("model.anatomica.shallow"), 0.0f, 0.78f));
+                Anatomica.id("shallow"), Component.translatable("model.anatomica.shallow"), 0.0f, 0.78f, 0.0f));
+        Registry.register(INNER_MODELS, Anatomica.id("compact"), () -> new VariantDeformableModel(
+                Anatomica.id("compact"), Component.translatable("model.anatomica.compact"), 0.18f, 0.88f, 0.32f));
 
     }
 }

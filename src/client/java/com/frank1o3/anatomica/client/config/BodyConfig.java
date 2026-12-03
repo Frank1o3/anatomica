@@ -207,12 +207,14 @@ public final class BodyConfig implements IBodyConfig {
     public boolean migrateLegacyDefaultUvLayouts() {
         boolean changed = false;
         if (UVLayout.LEGACY_DEFAULT_LEFT.equals(leftUvLayout)
-                || UVLayout.PREVIOUS_DEFAULT_LEFT.equals(leftUvLayout)) {
+                || UVLayout.PREVIOUS_DEFAULT_LEFT.equals(leftUvLayout)
+                || UVLayout.PREVIOUS_1_3_0_DEFAULT_LEFT.equals(leftUvLayout)) {
             leftUvLayout = UVLayout.DEFAULT_LEFT.copy();
             changed = true;
         }
         if (UVLayout.LEGACY_DEFAULT_RIGHT.equals(rightUvLayout)
-                || UVLayout.PREVIOUS_DEFAULT_RIGHT.equals(rightUvLayout)) {
+                || UVLayout.PREVIOUS_DEFAULT_RIGHT.equals(rightUvLayout)
+                || UVLayout.PREVIOUS_1_3_0_DEFAULT_RIGHT.equals(rightUvLayout)) {
             rightUvLayout = UVLayout.DEFAULT_RIGHT.copy();
             changed = true;
         }
