@@ -28,7 +28,7 @@ public class UVLayout {
             new UVQuad(24, 21, 28, 26), // WEST: inner/front torso half
             new UVQuad(24, 25, 28, 27), // DOWN
             new UVQuad(24, 17, 28, 21), // UP
-            new UVQuad(24, 21, 28, 26)  // NORTH
+            new UVQuad(24, 22, 28, 27)  // NORTH: shifted down to avoid the collar edge
     );
 
     public static final UVLayout DEFAULT_RIGHT = new UVLayout(
@@ -36,8 +36,15 @@ public class UVLayout {
             new UVQuad(16, 21, 20, 26), // WEST: outer torso side
             new UVQuad(20, 25, 24, 27), // DOWN
             new UVQuad(20, 17, 24, 21), // UP
-            new UVQuad(20, 21, 24, 26)  // NORTH
+            new UVQuad(20, 22, 24, 27)  // NORTH: shifted down to avoid the collar edge
     );
+
+    public static final UVLayout PREVIOUS_DEFAULT_LEFT = new UVLayout(
+            new UVQuad(28, 21, 32, 26), new UVQuad(24, 21, 28, 26),
+            new UVQuad(24, 25, 28, 27), new UVQuad(24, 17, 28, 21), new UVQuad(24, 21, 28, 26));
+    public static final UVLayout PREVIOUS_DEFAULT_RIGHT = new UVLayout(
+            new UVQuad(20, 21, 24, 26), new UVQuad(16, 21, 20, 26),
+            new UVQuad(20, 25, 24, 27), new UVQuad(20, 17, 24, 21), new UVQuad(20, 21, 24, 26));
 
     public static final UVLayout DEFAULT_TORSO = new UVLayout(
             new UVQuad(20, 20, 28, 32), // EAST

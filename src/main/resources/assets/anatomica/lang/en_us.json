@@ -10,6 +10,7 @@
     "option.anatomica.body_shape_enabled": "Enable body shape",
     "option.anatomica.waist": "Waist",
     "option.anatomica.hips": "Hips",
+    "option.anatomica.hip_curve_start": "Hip curve start",
     "option.anatomica.seat_depth": "Rear depth",
     "tab.anatomica.uv": "UV / Texture",
     "option.anatomica.size": "Size",
@@ -21,9 +22,13 @@
     "option.anatomica.cleavage": "Cleavage",
     "option.anatomica.show_in_armor": "Show in Armor",
     "option.anatomica.physics_enabled": "Enable Physics",
+    "option.anatomica.armor_physics_enabled": "Enable Physics in Armor",
     "option.anatomica.independent_sides": "Independent Sides",
     "option.anatomica.bounce_strength": "Bounce Strength",
     "option.anatomica.softness": "Softness",
+    "option.anatomica.motion_response": "Movement Response",
+    "option.anatomica.physics_damping": "Damping",
+    "option.anatomica.sag_strength": "Sag",
     "option.anatomica.reset_uv": "Reset UV",
     "option.anatomica.enable_breasts": "Enable Breasts",
     "option.anatomica.side.left": "Left Side",
@@ -35,5 +40,7 @@
     "option.anatomica.face.up": "Top",
     "physics.anatomica.softbody": "Softbody Physics",
     "physics.anatomica.advanced_softbody": "Advanced Softbody Physics",
-    "model.anatomica.box": "Blocky Model"
+    "model.anatomica.box": "Blocky Model",
+    "model.anatomica.tapered": "Tapered Model",
+    "model.anatomica.shallow": "Shallow Model"
 }

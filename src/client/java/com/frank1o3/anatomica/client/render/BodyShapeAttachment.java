@@ -140,7 +140,8 @@ public final class BodyShapeAttachment {
     /** Matches every point on the breast root to the torso's waist/hip profile. */
     private static float torsoWidthRatio(float yPixels, IBodyConfig shape) {
         float waist = MeshEmitter.curve(yPixels, 7.5f, 4.0f) * shape.waist() * 1.35f;
-        float hips = smooth((yPixels - 8.0f) / 4.0f) * shape.hips() * 0.7f;
+        float hipStart = 6.0f + shape.hipCurveStart() * 4.0f;
+        float hips = smooth((yPixels - hipStart) / (12.0f - hipStart)) * shape.hips() * 0.7f;
         return Math.max(0.5f, (4.0f - waist + hips) / 4.0f);
     }
 
@@ -182,7 +183,8 @@ public final class BodyShapeAttachment {
 
         private float halfWidth(float y) {
             float waist = curve(y, 7.5f, 4.0f) * shape.waist() * 1.35f;
-            float t = clamp((y - 8.0f) / 4.0f);
+            float hipStart = 6.0f + shape.hipCurveStart() * 4.0f;
+            float t = clamp((y - hipStart) / (12.0f - hipStart));
             float hips = t*t*(3-2*t) * shape.hips() * 0.7f;
             return 4.0f - waist + hips + dilation;
         }

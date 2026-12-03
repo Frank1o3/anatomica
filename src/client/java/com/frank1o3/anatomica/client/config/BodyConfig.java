@@ -59,12 +59,23 @@ public final class BodyConfig implements IBodyConfig {
     @ConfigEntry
     @Range(min = 0.0, max = 1.0)
     private float softness = AnatomicaConfig.SOFTNESS.defaultValue();
+    @ConfigEntry(id = "motion_response")
+    @Range(min = 0.0, max = 2.0)
+    private float motionResponse = AnatomicaConfig.MOTION_RESPONSE.defaultValue();
+    @ConfigEntry(id = "physics_damping")
+    @Range(min = 0.0, max = 1.0)
+    private float physicsDamping = AnatomicaConfig.PHYSICS_DAMPING.defaultValue();
+    @ConfigEntry(id = "sag_strength")
+    @Range(min = 0.0, max = 1.0)
+    private float sagStrength = AnatomicaConfig.SAG_STRENGTH.defaultValue();
     @ConfigEntry(id = "physics_engine")
     private Identifier physicsEngineId = AnatomicaConfig.PHYSICS_ENGINE_ID.defaultValue();
     @ConfigEntry(id = "model")
     private Identifier modelId = AnatomicaConfig.MODEL_ID.defaultValue();
     @ConfigEntry(id = "show_in_armor")
     private boolean showInArmor = AnatomicaConfig.SHOW_IN_ARMOR.defaultValue();
+    @ConfigEntry(id = "armor_physics_enabled")
+    private boolean armorPhysicsEnabled = AnatomicaConfig.ARMOR_PHYSICS_ENABLED.defaultValue();
     @ConfigEntry(id = "body_shape_enabled")
     private boolean bodyShapeEnabled = true;
     @ConfigEntry
@@ -76,6 +87,9 @@ public final class BodyConfig implements IBodyConfig {
     @ConfigEntry(id = "seat_depth")
     @Range(min = 0.0, max = 1.0)
     private float seatDepth = 0.0f;
+    @ConfigEntry(id = "hip_curve_start")
+    @Range(min = 0.0, max = 1.0)
+    private float hipCurveStart = 0.5f;
 
     public BodyConfig() {
     }
@@ -97,13 +111,18 @@ public final class BodyConfig implements IBodyConfig {
         physicsEnabled = other.physicsEnabled;
         bounceStrength = other.bounceStrength;
         softness = other.softness;
+        motionResponse = other.motionResponse;
+        physicsDamping = other.physicsDamping;
+        sagStrength = other.sagStrength;
         physicsEngineId = other.physicsEngineId;
         modelId = other.modelId;
         showInArmor = other.showInArmor;
+        armorPhysicsEnabled = other.armorPhysicsEnabled;
         bodyShapeEnabled = other.bodyShapeEnabled;
         waist = other.waist;
         hips = other.hips;
         seatDepth = other.seatDepth;
+        hipCurveStart = other.hipCurveStart;
     }
 
     // -------------------------------------------------------------------
@@ -187,11 +206,13 @@ public final class BodyConfig implements IBodyConfig {
     /** Updates profiles that still contain the previous untouched face defaults. */
     public boolean migrateLegacyDefaultUvLayouts() {
         boolean changed = false;
-        if (UVLayout.LEGACY_DEFAULT_LEFT.equals(leftUvLayout)) {
+        if (UVLayout.LEGACY_DEFAULT_LEFT.equals(leftUvLayout)
+                || UVLayout.PREVIOUS_DEFAULT_LEFT.equals(leftUvLayout)) {
             leftUvLayout = UVLayout.DEFAULT_LEFT.copy();
             changed = true;
         }
-        if (UVLayout.LEGACY_DEFAULT_RIGHT.equals(rightUvLayout)) {
+        if (UVLayout.LEGACY_DEFAULT_RIGHT.equals(rightUvLayout)
+                || UVLayout.PREVIOUS_DEFAULT_RIGHT.equals(rightUvLayout)) {
             rightUvLayout = UVLayout.DEFAULT_RIGHT.copy();
             changed = true;
         }
@@ -246,6 +267,13 @@ public final class BodyConfig implements IBodyConfig {
         this.softness = AnatomicaConfig.SOFTNESS.clamp(value);
     }
 
+    public float motionResponse() { return motionResponse; }
+    public void setMotionResponse(float value) { motionResponse = AnatomicaConfig.MOTION_RESPONSE.clamp(value); }
+    public float physicsDamping() { return physicsDamping; }
+    public void setPhysicsDamping(float value) { physicsDamping = AnatomicaConfig.PHYSICS_DAMPING.clamp(value); }
+    public float sagStrength() { return sagStrength; }
+    public void setSagStrength(float value) { sagStrength = AnatomicaConfig.SAG_STRENGTH.clamp(value); }
+
     public Identifier physicsEngineId() {
         return physicsEngineId;
     }
@@ -269,6 +297,8 @@ public final class BodyConfig implements IBodyConfig {
     public void setShowInArmor(boolean value) {
         this.showInArmor = value;
     }
+    public boolean armorPhysicsEnabled() { return armorPhysicsEnabled; }
+    public void setArmorPhysicsEnabled(boolean value) { armorPhysicsEnabled = value; }
 
     public boolean bodyShapeEnabled() { return bodyShapeEnabled; }
     public void setBodyShapeEnabled(boolean value) { bodyShapeEnabled = value; }
@@ -278,6 +308,8 @@ public final class BodyConfig implements IBodyConfig {
     public void setHips(float value) { hips = clampShape(value); }
     public float seatDepth() { return seatDepth; }
     public void setSeatDepth(float value) { seatDepth = clampShape(value); }
+    public float hipCurveStart() { return hipCurveStart; }
+    public void setHipCurveStart(float value) { hipCurveStart = clampShape(value); }
 
     private static float clampShape(float value) {
         return Float.isFinite(value) ? Math.clamp(value, 0.0f, 1.0f) : 0.0f;
@@ -299,6 +331,11 @@ public final class BodyConfig implements IBodyConfig {
         tag.putFloat("waist", waist);
         tag.putFloat("hips", hips);
         tag.putFloat("seatDepth", seatDepth);
+        tag.putFloat("hipCurveStart", hipCurveStart);
+        tag.putFloat("motionResponse", motionResponse);
+        tag.putFloat("physicsDamping", physicsDamping);
+        tag.putFloat("sagStrength", sagStrength);
+        tag.putBoolean("armorPhysicsEnabled", armorPhysicsEnabled);
         return tag;
     }
 
@@ -313,6 +350,11 @@ public final class BodyConfig implements IBodyConfig {
         config.setWaist(tag.getFloatOr("waist", 0.0f));
         config.setHips(tag.getFloatOr("hips", 0.0f));
         config.setSeatDepth(tag.getFloatOr("seatDepth", 0.0f));
+        config.setHipCurveStart(tag.getFloatOr("hipCurveStart", 0.5f));
+        config.setMotionResponse(tag.getFloatOr("motionResponse", 1.0f));
+        config.setPhysicsDamping(tag.getFloatOr("physicsDamping", 0.5f));
+        config.setSagStrength(tag.getFloatOr("sagStrength", 0.5f));
+        config.setArmorPhysicsEnabled(tag.getBooleanOr("armorPhysicsEnabled", false));
         return config;
     }
 
@@ -325,7 +367,8 @@ public final class BodyConfig implements IBodyConfig {
         return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout.copy(), rightUvLayout.copy(), spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId.toString(), modelId.toString(),
-                "anatomica:cloth_basic", false, showInArmor, bodyShapeEnabled, waist, hips, seatDepth);
+                "anatomica:cloth_basic", false, showInArmor, bodyShapeEnabled, waist, hips, seatDepth,
+                hipCurveStart, motionResponse, physicsDamping, sagStrength, armorPhysicsEnabled);
     }
 
     /** Builds a validated client config from data received from the server. */
@@ -347,6 +390,9 @@ public final class BodyConfig implements IBodyConfig {
         config.setPhysicsEnabled(data.physicsEnabled());
         config.setBounceStrength(data.bounceStrength());
         config.setSoftness(data.softness());
+        config.setMotionResponse(data.motionResponse());
+        config.setPhysicsDamping(data.physicsDamping());
+        config.setSagStrength(data.sagStrength());
         Identifier physicsEngineId = Identifier.tryParse(data.physicsEngineId());
         if (physicsEngineId != null)
             config.setPhysicsEngineId(physicsEngineId);
@@ -354,10 +400,12 @@ public final class BodyConfig implements IBodyConfig {
         if (modelId != null)
             config.setModelId(modelId);
         config.setShowInArmor(data.showInArmor());
+        config.setArmorPhysicsEnabled(data.armorPhysicsEnabled());
         config.setBodyShapeEnabled(data.bodyShapeEnabled());
         config.setWaist(data.waist());
         config.setHips(data.hips());
         config.setSeatDepth(data.seatDepth());
+        config.setHipCurveStart(data.hipCurveStart());
         return config;
     }
 }

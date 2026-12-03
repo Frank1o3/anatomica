@@ -212,11 +212,29 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 })
                 .style(CONTROL_STYLE)
                 .build());
+        y += 20;
+
+        addRenderableWidget(FranklyCheckbox.builder()
+                .bounds(x, y, 14, 14)
+                .label(Component.translatable("option.anatomica.armor_physics_enabled"))
+                .checked(working.armorPhysicsEnabled())
+                .onToggle(value -> { working.setArmorPhysicsEnabled(value); pushToServer(); })
+                .style(CONTROL_STYLE)
+                .build());
         y += 24;
 
         addRenderableWidget(bounceSlider(x, y));
         y += ROW_HEIGHT;
         addRenderableWidget(softnessSlider(x, y));
+        y += ROW_HEIGHT;
+        addRenderableWidget(tuningSlider("motion_response", x, y, 0.0, 2.0,
+                working.motionResponse(), working::setMotionResponse));
+        y += ROW_HEIGHT;
+        addRenderableWidget(tuningSlider("physics_damping", x, y, 0.0, 1.0,
+                working.physicsDamping(), working::setPhysicsDamping));
+        y += ROW_HEIGHT;
+        addRenderableWidget(tuningSlider("sag_strength", x, y, 0.0, 1.0,
+                working.sagStrength(), working::setSagStrength));
 
         addDoneButton();
     }
@@ -232,6 +250,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         y += 24;
         addRenderableWidget(shapeSlider("waist", x, y, working.waist(), working::setWaist)); y += ROW_HEIGHT;
         addRenderableWidget(shapeSlider("hips", x, y, working.hips(), working::setHips)); y += ROW_HEIGHT;
+        addRenderableWidget(hipCurveSlider(x, y)); y += ROW_HEIGHT;
         addRenderableWidget(shapeSlider("seat_depth", x, y, working.seatDepth(), working::setSeatDepth));
         addDoneButton();
     }
@@ -279,6 +298,37 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         return FranklySlider.builder()
                 .bounds(x, y, contentWidth(), 20)
                 .range(0.0, 1.0)
+                .step(0.01)
+                .initialValue(initial)
+                .label(Component.translatable("option.anatomica." + key))
+                .formatterString(v -> String.format("%.0f%%", v * 100.0))
+                .onValueChanged(v -> setter.accept((float) (double) v))
+                .onValueCommitted(v -> pushToServer())
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build();
+    }
+
+    private FranklySlider hipCurveSlider(int x, int y) {
+        return FranklySlider.builder()
+                .bounds(x, y, contentWidth(), 20)
+                .range(0.0, 1.0)
+                .step(0.01)
+                .initialValue(working.hipCurveStart())
+                .label(Component.translatable("option.anatomica.hip_curve_start"))
+                .formatterString(v -> String.format("%.1f px", 6.0 + v * 4.0))
+                .onValueChanged(v -> working.setHipCurveStart((float) (double) v))
+                .onValueCommitted(v -> pushToServer())
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build();
+    }
+
+    private FranklySlider tuningSlider(String key, int x, int y, double min, double max,
+            float initial, Consumer<Float> setter) {
+        return FranklySlider.builder()
+                .bounds(x, y, contentWidth(), 20)
+                .range(min, max)
                 .step(0.01)
                 .initialValue(initial)
                 .label(Component.translatable("option.anatomica." + key))

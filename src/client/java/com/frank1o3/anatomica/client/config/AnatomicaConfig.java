@@ -37,12 +37,16 @@ public final class AnatomicaConfig {
         public static final BooleanConfigKey PHYSICS_ENABLED = new BooleanConfigKey("physics_enabled", true);
         public static final FloatConfigKey BOUNCE_STRENGTH = new FloatConfigKey("bounce_strength", 0.25f, 0.0f, 1.0f);
         public static final FloatConfigKey SOFTNESS = new FloatConfigKey("softness", 0.35f, 0.0f, 1.0f);
+        public static final FloatConfigKey MOTION_RESPONSE = new FloatConfigKey("motion_response", 1.0f, 0.0f, 2.0f);
+        public static final FloatConfigKey PHYSICS_DAMPING = new FloatConfigKey("physics_damping", 0.5f, 0.0f, 1.0f);
+        public static final FloatConfigKey SAG_STRENGTH = new FloatConfigKey("sag_strength", 0.5f, 0.0f, 1.0f);
         public static final IdentifierConfigKey PHYSICS_ENGINE_ID = new IdentifierConfigKey("physics_engine",
                         Anatomica.id("advanced_softbody"),
                         () -> AnatomicaRegistries.PHYSICS_ENGINES);
         public static final IdentifierConfigKey MODEL_ID = new IdentifierConfigKey("model", Anatomica.id("box"),
                         () -> AnatomicaRegistries.INNER_MODELS);
         public static final BooleanConfigKey SHOW_IN_ARMOR = new BooleanConfigKey("show_in_armor", false);
+        public static final BooleanConfigKey ARMOR_PHYSICS_ENABLED = new BooleanConfigKey("armor_physics_enabled", false);
         public static final List<RegisteredKey<?>> ENTRIES = List.of(
                         entry(BREASTS_ENABLED, BodyConfig::breastsEnabled, BodyConfig::setBreastsEnabled),
                         entry(ADULT_ANATOMY_OPT_IN, BodyConfig::adultAnatomyOptIn, BodyConfig::setAdultAnatomyOptIn),
@@ -57,9 +61,13 @@ public final class AnatomicaConfig {
                         entry(PHYSICS_ENABLED, BodyConfig::physicsEnabled, BodyConfig::setPhysicsEnabled),
                         entry(BOUNCE_STRENGTH, BodyConfig::bounceStrength, BodyConfig::setBounceStrength),
                         entry(SOFTNESS, BodyConfig::softness, BodyConfig::setSoftness),
+                        entry(MOTION_RESPONSE, BodyConfig::motionResponse, BodyConfig::setMotionResponse),
+                        entry(PHYSICS_DAMPING, BodyConfig::physicsDamping, BodyConfig::setPhysicsDamping),
+                        entry(SAG_STRENGTH, BodyConfig::sagStrength, BodyConfig::setSagStrength),
                         entry(PHYSICS_ENGINE_ID, BodyConfig::physicsEngineId, BodyConfig::setPhysicsEngineId),
                         entry(MODEL_ID, BodyConfig::modelId, BodyConfig::setModelId),
                         entry(SHOW_IN_ARMOR, BodyConfig::showInArmor, BodyConfig::setShowInArmor),
+                        entry(ARMOR_PHYSICS_ENABLED, BodyConfig::armorPhysicsEnabled, BodyConfig::setArmorPhysicsEnabled),
                         entry(LEFT_UV_LAYOUT, BodyConfig::leftUvLayout, BodyConfig::setLeftUvLayout),
                         entry(RIGHT_UV_LAYOUT, BodyConfig::rightUvLayout, BodyConfig::setRightUvLayout));
 

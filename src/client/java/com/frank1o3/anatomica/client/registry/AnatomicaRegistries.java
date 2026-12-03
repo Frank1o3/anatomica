@@ -3,6 +3,7 @@ package com.frank1o3.anatomica.client.registry;
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
+import com.frank1o3.anatomica.client.model.VariantDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.model.ModelFactory;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.Component;
 
 /**
  * Registries for the pluggable, mod-extensible content in Anatomica:
@@ -64,6 +66,10 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
+        Registry.register(INNER_MODELS, Anatomica.id("tapered"), () -> new VariantDeformableModel(
+                Anatomica.id("tapered"), Component.translatable("model.anatomica.tapered"), 0.20f, 1.0f));
+        Registry.register(INNER_MODELS, Anatomica.id("shallow"), () -> new VariantDeformableModel(
+                Anatomica.id("shallow"), Component.translatable("model.anatomica.shallow"), 0.0f, 0.78f));
 
     }
 }

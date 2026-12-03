@@ -46,7 +46,7 @@ public final class BoundMeshDeformer implements MeshDeformer {
         }
         Vec3[] deformed = model.deform(engine);
         ModelVertex[] vertices = model.baseVertices();
-        float requestedScale = 0.5f + size;
+        float requestedScale = (0.5f + size) * model.renderScale();
         for (int i = 0; i < deformed.length; i++) {
             Vec3 rest = vertices[i].restPosition();
             float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0f, 1f);

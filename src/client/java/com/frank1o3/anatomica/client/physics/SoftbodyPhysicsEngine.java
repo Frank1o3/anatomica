@@ -207,7 +207,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     // -------------------------------------------------------------------
 
     private void applyDrivingForces(LivingEntityLike entity, IBodyConfig config, float deltaTime) {
-        float bounceIntensity = config.bounceStrength() * 3.0f;
+        float bounceIntensity = config.bounceStrength() * 3.0f * config.motionResponse();
 
         // The gait belongs to the attachment/base, not to every simulated node.
         // Moving only the fixed chest layer lets the free layers lag behind and
@@ -216,6 +216,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         float walkSpeed = entity.walkAnimationSpeed();
         walkBaseOffsetY = walkSpeed > 0.01f
                 ? Mth.cos(walkPhase * 0.6662f + Mth.PI) * 0.5f * walkSpeed * 0.5f * IMPULSE_SCALE
+                        * config.motionResponse()
                 : 0f;
         updateAnchorPositions();
 
@@ -250,7 +251,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
 
         // Constant resting sag, scaled by the configured size, so the mesh doesn't
         // read as perfectly rigid even when the player stands still.
-        impY += config.size() * RESTING_SAG;
+        impY += config.size() * RESTING_SAG * config.sagStrength() * 2.0f;
 
         // Body yaw turning rotation impulse -> lateral sway
         float yawDelta = entity.bodyYawDelta();
@@ -291,7 +292,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         impZ = clampMagnitude(impZ * IMPULSE_SCALE, 0.40f);
 
         // Gravity/breast-weight pull, applied every tick regardless of motion.
-        float gravity = GRAVITY_PULL * config.size();
+        float gravity = GRAVITY_PULL * config.size() * config.sagStrength() * 2.0f;
 
         for (int i = 0; i < velX.length; i++) {
             if (layout.fixed()[i]) {
@@ -307,7 +308,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
 
     private void integratePositions(float deltaTime, IBodyConfig config) {
         float softness = config.softness();
-        float damping = Mth.clamp(0.96f - softness * 0.20f, 0.72f, 0.96f);
+        float damping = Mth.clamp(0.96f - softness * 0.20f
+                - (config.physicsDamping() - 0.5f) * 0.18f, 0.62f, 0.99f);
 
         for (int i = 0; i < posX.length; i++) {
             if (layout.fixed()[i]) {
@@ -512,7 +514,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
 
     private void deriveVelocities(float deltaTime, IBodyConfig config) {
         float softness = config.softness();
-        float damping = Mth.clamp(0.96f - softness * 0.20f, 0.72f, 0.96f);
+        float damping = Mth.clamp(0.96f - softness * 0.20f
+                - (config.physicsDamping() - 0.5f) * 0.18f, 0.62f, 0.99f);
 
         for (int i = 0; i < posX.length; i++) {
             if (layout.fixed()[i]) {

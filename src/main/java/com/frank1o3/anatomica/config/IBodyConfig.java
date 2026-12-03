@@ -66,6 +66,18 @@ public interface IBodyConfig {
 
     void setSoftness(float value);
 
+    float motionResponse();
+    void setMotionResponse(float value);
+
+    float physicsDamping();
+    void setPhysicsDamping(float value);
+
+    float sagStrength();
+    void setSagStrength(float value);
+
+    boolean armorPhysicsEnabled();
+    void setArmorPhysicsEnabled(boolean value);
+
     Identifier physicsEngineId();
 
     void setPhysicsEngineId(Identifier value);
@@ -86,6 +98,8 @@ public interface IBodyConfig {
     void setHips(float value);
     float seatDepth();
     void setSeatDepth(float value);
+    float hipCurveStart();
+    void setHipCurveStart(float value);
 
     IBodyConfig copy();
 }

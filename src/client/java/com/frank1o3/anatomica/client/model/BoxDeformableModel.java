@@ -101,4 +101,9 @@ public final class BoxDeformableModel implements IDeformableModel {
     public Component displayName() {
         return Component.translatable("model.anatomica.box");
     }
+
+    @Override
+    public float renderScale() {
+        return 0.9f;
+    }
 }

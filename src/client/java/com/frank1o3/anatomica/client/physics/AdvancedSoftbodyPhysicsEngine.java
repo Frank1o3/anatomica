@@ -699,8 +699,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
          * Swimming reduces the effective gravitational pull rather than
          * completely replacing the physics with a special animation.
          */
-        float gravity = GRAVITY_ACCEL
-                * config.size();
+        float gravity = GRAVITY_ACCEL * config.size() * config.sagStrength() * 2.0f;
         if (state.swimming()) {
             gravity *= BUOYANCY_FACTOR;
         }
@@ -735,8 +734,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
          * Bounce is treated as a response coefficient rather than as a
          * collection of independent "walking/jumping" impulses.
          */
-        float bounce = BOUNCE_BASE
-                + config.bounceStrength() * BOUNCE_SCALE;
+        float bounce = (BOUNCE_BASE + config.bounceStrength() * BOUNCE_SCALE) * config.motionResponse();
 
         for (int i = 0; i < posX.length; i++) {
             if (layout.fixed()[i]) {
@@ -791,7 +789,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
             return;
         }
 
-        float bounce = BOUNCE_BASE + config.bounceStrength() * BOUNCE_SCALE;
+        float bounce = (BOUNCE_BASE + config.bounceStrength() * BOUNCE_SCALE) * config.motionResponse();
         /*
          * Convert angular motion into a lateral reaction. The coefficient is
          * deliberately conservative because the body's actual response still
@@ -829,8 +827,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
     private void collectEventImpulses(
             EntityState state,
             IBodyConfig config) {
-        float bounce = BOUNCE_BASE
-                + config.bounceStrength() * BOUNCE_SCALE;
+        float bounce = (BOUNCE_BASE + config.bounceStrength() * BOUNCE_SCALE) * config.motionResponse();
 
         /*
          * Crouch transition.
@@ -963,8 +960,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
             /*
              * Dynamic damping is multiplicative and timestep-aware.
              */
-            float damping = timestepDamping(
-                    deltaTime);
+            float damping = timestepDamping(deltaTime, config.physicsDamping());
             velX[i] *= damping;
             velY[i] *= damping;
             velZ[i] *= damping;
@@ -1294,8 +1290,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
                         MAX_DYNAMIC_DAMPING));
     }
 
-    private float timestepDamping(
-            float deltaTime) {
+    private float timestepDamping(float deltaTime, float physicsDamping) {
 
         /*
          * Convert the per-tick damping to the current substep so changing the
@@ -1303,7 +1298,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
          * material's damping.
          */
         float referenceDamping = Mth.clamp(
-                dynamicDamping,
+                dynamicDamping - (physicsDamping - 0.5f) * 0.2f,
                 MIN_DYNAMIC_DAMPING,
                 MAX_DYNAMIC_DAMPING);
         return (float) Math.pow(
