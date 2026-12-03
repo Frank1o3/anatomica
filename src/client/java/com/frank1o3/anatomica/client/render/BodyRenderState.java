@@ -12,9 +12,7 @@ import java.util.UUID;
 /**
  * A decoupled snapshot carrying just enough per-frame identity onto a render
  * state
- * so {@link BodyRenderLayer#submit} — which only ever sees the render state,
- * never
- * the original entity — can still resolve which
+ * so {@link BodyShapeAttachment} can resolve which
  * {@link com.frank1o3.anatomica.config.BodyConfig}
  * applies. Same data-key-on-render-state pattern as {@code GenderRenderState}
  * in the

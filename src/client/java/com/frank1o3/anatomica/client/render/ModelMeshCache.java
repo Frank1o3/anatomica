@@ -15,7 +15,7 @@ public final class ModelMeshCache {
 
     private static final float TEXTURE_SIZE = 64.0f;
 
-    private record Key(IDeformableModel model, UVLayout layout) {
+    private record Key(IDeformableModel model, UVLayout layout, int breastSide) {
     }
 
     private static final Map<Key, Mesh> CACHE = new ConcurrentHashMap<>();
@@ -24,7 +24,14 @@ public final class ModelMeshCache {
     }
 
     public static Mesh get(IDeformableModel model, UVLayout layout) {
-        return CACHE.computeIfAbsent(new Key(model, layout), key -> build(key.model(), key.layout()));
+        return get(model, layout, 0);
+    }
+
+    /** Builds a side-aware skin mapping so the outer face meets the torso side UV. */
+    public static Mesh get(IDeformableModel model, UVLayout layout, int breastSide) {
+        int side = Integer.signum(breastSide);
+        return CACHE.computeIfAbsent(new Key(model, layout, side),
+                key -> build(key.model(), key.layout(), key.breastSide()));
     }
 
     /** Invalidates meshes after client resources have reloaded. */
@@ -32,7 +39,7 @@ public final class ModelMeshCache {
         CACHE.clear();
     }
 
-    private static Mesh build(IDeformableModel model, UVLayout layout) {
+    private static Mesh build(IDeformableModel model, UVLayout layout, int breastSide) {
         ModelVertex[] source = model.baseVertices();
         MeshVertex[] meshVertices = new MeshVertex[source.length];
         for (int i = 0; i < source.length; i++) {
@@ -43,7 +50,10 @@ public final class ModelMeshCache {
             if (quad != null) {
                 float qw = quad.x2() - quad.x1();
                 float qh = quad.y2() - quad.y1();
-                u = (quad.x1() + v.u() * qw) / TEXTURE_SIZE;
+                boolean mirrorU = (dir == UVDirection.EAST && breastSide < 0)
+                        || (dir == UVDirection.WEST && breastSide > 0);
+                float faceU = mirrorU ? 1.0f - v.u() : v.u();
+                u = (quad.x1() + faceU * qw) / TEXTURE_SIZE;
                 vv = (quad.y2() - v.v() * qh) / TEXTURE_SIZE;
             } else {
                 u = v.u();

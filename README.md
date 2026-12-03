@@ -10,7 +10,7 @@ Anatomica is in **stable beta**. Its core customization, rendering, physics, net
 
 - Per-player body customization: enable/disable, size, offsets, spread, cleavage, model selection, and physics settings.
 - Physics that respond naturally to walking, jumping, falling, turning, and other poses.
-- Several built-in attachment models to choose from.
+- A blocky deformable attachment that samples the player's skin texture.
 - Per-face skin UV selection with an in-game editor.
 - Renders correctly alongside armor and stays synced across multiplayer.
 - Other mods can add their own models and physics engines through code.

@@ -42,7 +42,12 @@ public final class ClientBodyConfigStorage {
         }
         FranklyConfigHolder<BodyConfig> holder = holderFor(uuid);
         if (Files.exists(jsonFile)) {
-            return Optional.of(holder.get());
+            BodyConfig config = holder.get();
+            if (config.migrateLegacyDefaultUvLayouts()) {
+                holder.update(ignored -> config);
+                holder.save();
+            }
+            return Optional.of(config);
         }
 
         return loadLegacy(legacyFile).map(config -> {

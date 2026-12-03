@@ -14,7 +14,7 @@ import java.util.Set;
 /**
  * Advances every locally-visible player's {@link ClientBodyPhysics} by one
  * tick, once
- * per client game tick. {@link BodyRenderLayer} only reads/interpolates the
+ * per client game tick. {@link BodyShapeAttachment} only reads/interpolates the
  * resulting
  * node state — the actual simulation step lives here, decoupled from rendering,
  * so

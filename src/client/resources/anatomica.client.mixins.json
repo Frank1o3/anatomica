@@ -5,6 +5,9 @@
 	"client": [
 		"AvatarRendererMixin",
 		"LivingEntityRendererMixin",
+		"HumanoidArmorLayerMixin",
+		"ModelPartMixin",
+		"PlayerModelMixin",
 		"accessors.LivingEntityRendererAccessor"
 	],
 	"injectors": {

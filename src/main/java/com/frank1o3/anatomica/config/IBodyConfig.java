@@ -74,17 +74,18 @@ public interface IBodyConfig {
 
     void setModelId(Identifier value);
 
-    int innerColor();
-
-    void setInnerColor(int value);
-
-    int nippleColor();
-
-    void setNippleColor(int value);
-
     boolean showInArmor();
 
     void setShowInArmor(boolean value);
+
+    boolean bodyShapeEnabled();
+    void setBodyShapeEnabled(boolean value);
+    float waist();
+    void setWaist(float value);
+    float hips();
+    void setHips(float value);
+    float seatDepth();
+    void setSeatDepth(float value);
 
     IBodyConfig copy();
 }

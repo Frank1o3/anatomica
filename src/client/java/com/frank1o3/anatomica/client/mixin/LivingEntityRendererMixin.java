@@ -11,9 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Captures the player's UUID onto their render state each frame, since
- * {@link com.frank1o3.anatomica.client.render.BodyRenderLayer#submit} only ever
- * sees
- * the render state, never the original entity.
+ * {@link com.frank1o3.anatomica.client.render.BodyShapeAttachment} uses the
+ * render state to find the player's configuration.
  */
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin {

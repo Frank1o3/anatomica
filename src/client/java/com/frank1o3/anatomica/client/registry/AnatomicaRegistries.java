@@ -2,10 +2,7 @@ package com.frank1o3.anatomica.client.registry;
 
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
-import com.frank1o3.anatomica.client.model.BreastDeformableModel;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
-import com.frank1o3.anatomica.client.model.RoundedBreastDeformableModel;
-import com.frank1o3.anatomica.client.model.WedgeDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.model.ModelFactory;
@@ -43,7 +40,7 @@ public final class AnatomicaRegistries {
             .createRegistryKey(Anatomica.id("inner_models"));
 
     public static final DefaultedRegistry<ModelFactory> INNER_MODELS = FabricRegistryBuilder
-            .createDefaulted(INNER_MODELS_KEY, Anatomica.id("breast"))
+            .createDefaulted(INNER_MODELS_KEY, Anatomica.id("box"))
             .buildAndRegister();
 
     private AnatomicaRegistries() {
@@ -66,11 +63,7 @@ public final class AnatomicaRegistries {
                     "SIMD physics engine unavailable — launch with --add-modules jdk.incubator.vector to enable it");
         }
 
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("wedge"), WedgeDeformableModel::new);
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("rounded"),
-                RoundedBreastDeformableModel::new);
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("breast"), BreastDeformableModel::new);
 
     }
 }

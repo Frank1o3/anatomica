@@ -63,12 +63,19 @@ public final class BodyConfig implements IBodyConfig {
     private Identifier physicsEngineId = AnatomicaConfig.PHYSICS_ENGINE_ID.defaultValue();
     @ConfigEntry(id = "model")
     private Identifier modelId = AnatomicaConfig.MODEL_ID.defaultValue();
-    @ConfigEntry(id = "inner_color")
-    private int innerColor = AnatomicaConfig.INNER_COLOR.defaultValue();
-    @ConfigEntry(id = "nipple_color")
-    private int nippleColor = AnatomicaConfig.NIPPLE_COLOR.defaultValue();
     @ConfigEntry(id = "show_in_armor")
     private boolean showInArmor = AnatomicaConfig.SHOW_IN_ARMOR.defaultValue();
+    @ConfigEntry(id = "body_shape_enabled")
+    private boolean bodyShapeEnabled = true;
+    @ConfigEntry
+    @Range(min = 0.0, max = 1.0)
+    private float waist = 0.0f;
+    @ConfigEntry
+    @Range(min = 0.0, max = 1.0)
+    private float hips = 0.0f;
+    @ConfigEntry(id = "seat_depth")
+    @Range(min = 0.0, max = 1.0)
+    private float seatDepth = 0.0f;
 
     public BodyConfig() {
     }
@@ -92,9 +99,11 @@ public final class BodyConfig implements IBodyConfig {
         softness = other.softness;
         physicsEngineId = other.physicsEngineId;
         modelId = other.modelId;
-        innerColor = other.innerColor;
-        nippleColor = other.nippleColor;
         showInArmor = other.showInArmor;
+        bodyShapeEnabled = other.bodyShapeEnabled;
+        waist = other.waist;
+        hips = other.hips;
+        seatDepth = other.seatDepth;
     }
 
     // -------------------------------------------------------------------
@@ -175,6 +184,20 @@ public final class BodyConfig implements IBodyConfig {
         this.rightUvLayout = AnatomicaConfig.RIGHT_UV_LAYOUT.clamp(value);
     }
 
+    /** Updates profiles that still contain the previous untouched face defaults. */
+    public boolean migrateLegacyDefaultUvLayouts() {
+        boolean changed = false;
+        if (UVLayout.LEGACY_DEFAULT_LEFT.equals(leftUvLayout)) {
+            leftUvLayout = UVLayout.DEFAULT_LEFT.copy();
+            changed = true;
+        }
+        if (UVLayout.LEGACY_DEFAULT_RIGHT.equals(rightUvLayout)) {
+            rightUvLayout = UVLayout.DEFAULT_RIGHT.copy();
+            changed = true;
+        }
+        return changed;
+    }
+
     public float spread() {
         return spread;
     }
@@ -239,28 +262,25 @@ public final class BodyConfig implements IBodyConfig {
         this.modelId = AnatomicaConfig.MODEL_ID.clamp(value);
     }
 
-    public int innerColor() {
-        return innerColor;
-    }
-
-    public void setInnerColor(int value) {
-        this.innerColor = AnatomicaConfig.INNER_COLOR.clamp(value);
-    }
-
-    public int nippleColor() {
-        return nippleColor;
-    }
-
-    public void setNippleColor(int value) {
-        this.nippleColor = AnatomicaConfig.NIPPLE_COLOR.clamp(value);
-    }
-
     public boolean showInArmor() {
         return showInArmor;
     }
 
     public void setShowInArmor(boolean value) {
         this.showInArmor = value;
+    }
+
+    public boolean bodyShapeEnabled() { return bodyShapeEnabled; }
+    public void setBodyShapeEnabled(boolean value) { bodyShapeEnabled = value; }
+    public float waist() { return waist; }
+    public void setWaist(float value) { waist = clampShape(value); }
+    public float hips() { return hips; }
+    public void setHips(float value) { hips = clampShape(value); }
+    public float seatDepth() { return seatDepth; }
+    public void setSeatDepth(float value) { seatDepth = clampShape(value); }
+
+    private static float clampShape(float value) {
+        return Float.isFinite(value) ? Math.clamp(value, 0.0f, 1.0f) : 0.0f;
     }
 
     // -------------------------------------------------------------------
@@ -275,6 +295,10 @@ public final class BodyConfig implements IBodyConfig {
         for (AnatomicaConfig.RegisteredKey<?> entry : AnatomicaConfig.ENTRIES) {
             entry.writeInto(tag, this);
         }
+        tag.putBoolean("bodyShapeEnabled", bodyShapeEnabled);
+        tag.putFloat("waist", waist);
+        tag.putFloat("hips", hips);
+        tag.putFloat("seatDepth", seatDepth);
         return tag;
     }
 
@@ -284,6 +308,11 @@ public final class BodyConfig implements IBodyConfig {
         for (AnatomicaConfig.RegisteredKey<?> entry : AnatomicaConfig.ENTRIES) {
             entry.readInto(tag, config);
         }
+        config.migrateLegacyDefaultUvLayouts();
+        config.setBodyShapeEnabled(tag.getBooleanOr("bodyShapeEnabled", true));
+        config.setWaist(tag.getFloatOr("waist", 0.0f));
+        config.setHips(tag.getFloatOr("hips", 0.0f));
+        config.setSeatDepth(tag.getFloatOr("seatDepth", 0.0f));
         return config;
     }
 
@@ -296,7 +325,7 @@ public final class BodyConfig implements IBodyConfig {
         return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout.copy(), rightUvLayout.copy(), spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId.toString(), modelId.toString(),
-                "anatomica:cloth_basic", false, innerColor, nippleColor, showInArmor);
+                "anatomica:cloth_basic", false, showInArmor, bodyShapeEnabled, waist, hips, seatDepth);
     }
 
     /** Builds a validated client config from data received from the server. */
@@ -311,6 +340,7 @@ public final class BodyConfig implements IBodyConfig {
         config.setOffsetZ(data.offsetZ());
         config.setLeftUvLayout(data.leftUvLayout());
         config.setRightUvLayout(data.rightUvLayout());
+        config.migrateLegacyDefaultUvLayouts();
         config.setSpread(data.spread());
         config.setCleavage(data.cleavage());
         config.setIndependentSides(data.independentSides());
@@ -323,9 +353,11 @@ public final class BodyConfig implements IBodyConfig {
         Identifier modelId = Identifier.tryParse(data.modelId());
         if (modelId != null)
             config.setModelId(modelId);
-        config.setInnerColor(data.innerColor());
-        config.setNippleColor(data.nippleColor());
         config.setShowInArmor(data.showInArmor());
+        config.setBodyShapeEnabled(data.bodyShapeEnabled());
+        config.setWaist(data.waist());
+        config.setHips(data.hips());
+        config.setSeatDepth(data.seatDepth());
         return config;
     }
 }

@@ -1,6 +1,5 @@
 package com.frank1o3.anatomica.client.mixin;
 
-import com.frank1o3.anatomica.client.render.BodyRenderLayer;
 import com.frank1o3.anatomica.client.render.BodyArmorRenderLayer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Registers {@link BodyRenderLayer} onto every {@link AvatarRenderer} right
- * after
+ * Registers the armor feature layer onto every {@link AvatarRenderer} after
  * vanilla finishes constructing it.
  *
  * <p>
@@ -41,7 +39,6 @@ abstract class AvatarRendererMixin
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void anatomica$addBodyLayer(EntityRendererProvider.Context ctx, boolean slim, CallbackInfo ci) {
-        this.addLayer(new BodyRenderLayer<>(this));
         this.addLayer(new BodyArmorRenderLayer<>(this, ctx.getEquipmentAssets()));
     }
 }

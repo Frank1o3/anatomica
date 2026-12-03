@@ -20,10 +20,9 @@ public record BodySyncData(
         UVLayout leftUvLayout, UVLayout rightUvLayout, float spread, float cleavage,
         boolean independentSides, boolean physicsEnabled, float bounceStrength, float softness,
         String physicsEngineId, String modelId,
-        // Reserved wire fields retained so existing profile data keeps its layout.
-        String clothModelId, boolean clothEnabled, int innerColor,
-        int nippleColor,
-        boolean showInArmor) {
+        // Legacy garment fields remain reserved in the sync record.
+        String clothModelId, boolean clothEnabled,
+        boolean showInArmor, boolean bodyShapeEnabled, float waist, float hips, float seatDepth) {
 
     private static final int MAX_IDENTIFIER_LENGTH = 128;
 
@@ -53,8 +52,10 @@ public record BodySyncData(
         buffer.writeUtf(data.physicsEngineId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.modelId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.clothModelId, MAX_IDENTIFIER_LENGTH);
-        buffer.writeInt(data.innerColor);
-        buffer.writeInt(data.nippleColor);
+        buffer.writeBoolean(data.bodyShapeEnabled);
+        writeUnit(buffer, data.waist);
+        writeUnit(buffer, data.hips);
+        writeUnit(buffer, data.seatDepth);
     }
 
     public static BodySyncData decode(RegistryFriendlyByteBuf buffer) {
@@ -73,13 +74,15 @@ public record BodySyncData(
         String physicsEngine = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String model = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String clothModel = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
-        int innerColor = buffer.readInt();
-        int nippleColor = buffer.readInt();
+        boolean bodyShapeEnabled = buffer.readBoolean();
+        float waist = readUnit(buffer);
+        float hips = readUnit(buffer);
+        float seatDepth = readUnit(buffer);
         return new BodySyncData((flags & 1) != 0, (flags & (1 << 5)) != 0, size, petite, offsetX, offsetY, offsetZ,
                 left, right,
                 spread, cleavage, (flags & (1 << 1)) != 0, (flags & (1 << 2)) != 0, bounce, softness,
-                physicsEngine, model, clothModel, (flags & (1 << 4)) != 0, innerColor, nippleColor,
-                (flags & (1 << 3)) != 0);
+                physicsEngine, model, clothModel, (flags & (1 << 4)) != 0,
+                (flags & (1 << 3)) != 0, bodyShapeEnabled, waist, hips, seatDepth);
     }
 
     /** Normalizes legacy profiles that still carry a false opt-in flag. */
@@ -90,7 +93,7 @@ public record BodySyncData(
         return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout, rightUvLayout, spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId, modelId, clothModelId, clothEnabled,
-                innerColor, nippleColor, showInArmor);
+                showInArmor, bodyShapeEnabled, waist, hips, seatDepth);
     }
 
     private static void writeUnit(RegistryFriendlyByteBuf buffer, float value) {
@@ -170,9 +173,11 @@ public record BodySyncData(
         tag.putString("modelId", modelId);
         tag.putString("clothModelId", clothModelId);
         tag.putBoolean("clothEnabled", clothEnabled);
-        tag.putInt("innerColor", innerColor);
-        tag.putInt("nippleColor", nippleColor);
         tag.putBoolean("showInArmor", showInArmor);
+        tag.putBoolean("bodyShapeEnabled", bodyShapeEnabled);
+        tag.putFloat("waist", waist);
+        tag.putFloat("hips", hips);
+        tag.putFloat("seatDepth", seatDepth);
         return tag;
     }
 
@@ -186,12 +191,12 @@ public record BodySyncData(
                 tag.getBooleanOr("independentSides", false), tag.getBooleanOr("physicsEnabled", true),
                 tag.getFloatOr("bounceStrength", 0.5F), tag.getFloatOr("softness", 0.5F),
                 tag.getStringOr("physicsEngineId", "anatomica:softbody"),
-                tag.getStringOr("modelId", "anatomica:breast"),
+                tag.getStringOr("modelId", "anatomica:box"),
                 tag.getStringOr("clothModelId", "anatomica:cloth_basic"),
                 tag.getBooleanOr("clothEnabled", true),
-                tag.getIntOr("innerColor", 0xFFD2A88C),
-                tag.getIntOr("nippleColor", 0xFF9A625B),
-                tag.getBooleanOr("showInArmor", true));
+                tag.getBooleanOr("showInArmor", true),
+                tag.getBooleanOr("bodyShapeEnabled", true), tag.getFloatOr("waist", 0.0f),
+                tag.getFloatOr("hips", 0.0f), tag.getFloatOr("seatDepth", 0.0f));
     }
 
     private static CompoundTag writeLayout(UVLayout layout) {

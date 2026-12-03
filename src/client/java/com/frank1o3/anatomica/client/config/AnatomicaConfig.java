@@ -8,7 +8,6 @@ import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.config.keys.BooleanConfigKey;
 import com.frank1o3.anatomica.client.config.keys.FloatConfigKey;
 import com.frank1o3.anatomica.client.config.keys.IdentifierConfigKey;
-import com.frank1o3.anatomica.client.config.keys.IntConfigKey;
 import com.frank1o3.anatomica.client.config.keys.UVLayoutConfigKey;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.uv.UVLayout;
@@ -43,8 +42,6 @@ public final class AnatomicaConfig {
                         () -> AnatomicaRegistries.PHYSICS_ENGINES);
         public static final IdentifierConfigKey MODEL_ID = new IdentifierConfigKey("model", Anatomica.id("box"),
                         () -> AnatomicaRegistries.INNER_MODELS);
-        public static final IntConfigKey INNER_COLOR = new IntConfigKey("inner_color", 0xFFD2A88C);
-        public static final IntConfigKey NIPPLE_COLOR = new IntConfigKey("nipple_color", 0xFF9A625B);
         public static final BooleanConfigKey SHOW_IN_ARMOR = new BooleanConfigKey("show_in_armor", false);
         public static final List<RegisteredKey<?>> ENTRIES = List.of(
                         entry(BREASTS_ENABLED, BodyConfig::breastsEnabled, BodyConfig::setBreastsEnabled),
@@ -62,8 +59,6 @@ public final class AnatomicaConfig {
                         entry(SOFTNESS, BodyConfig::softness, BodyConfig::setSoftness),
                         entry(PHYSICS_ENGINE_ID, BodyConfig::physicsEngineId, BodyConfig::setPhysicsEngineId),
                         entry(MODEL_ID, BodyConfig::modelId, BodyConfig::setModelId),
-                        entry(INNER_COLOR, BodyConfig::innerColor, BodyConfig::setInnerColor),
-                        entry(NIPPLE_COLOR, BodyConfig::nippleColor, BodyConfig::setNippleColor),
                         entry(SHOW_IN_ARMOR, BodyConfig::showInArmor, BodyConfig::setShowInArmor),
                         entry(LEFT_UV_LAYOUT, BodyConfig::leftUvLayout, BodyConfig::setLeftUvLayout),
                         entry(RIGHT_UV_LAYOUT, BodyConfig::rightUvLayout, BodyConfig::setRightUvLayout));

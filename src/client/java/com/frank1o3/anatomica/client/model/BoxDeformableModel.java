@@ -13,25 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A cuboid deformable model with 6 faces (24 vertices), each face tagged with
+ * A blocky deformable surface with 5 exposed faces (20 vertices), each face tagged with
  * its {@link UVDirection} for per-face UV remapping.
  *
- * <p>
- * UV mapping follows the plain convention each face's four corners map to
- * {@code (0,0), (1,0), (1,1), (0,1)} in vertex order, with one deliberate
- * exception — the {@code UP} face (the neck-adjacent top face) has its V
- * coordinate flipped via {@code flipV}, because its texture sample otherwise
- * lands upside-down relative to the neck geometry it borders, breaking the
- * visible seam where it meets the front/side faces. This can't be fixed by
- * rotating the UP quad in the UV layout editor instead, since
- * {@link RoundedBreastDeformableModel} and {@link BreastDeformableModel} don't
- * use per-face UV directions at all (their entire surface samples one
- * {@code NORTH} quad) — a layout-level fix here would have no equivalent
- * lever on those models, whereas this flag is local to this one face on this
- * one model and can't affect anything else. Don't add more {@code flipV}
- * call-site overrides without a similarly concrete, observed seam problem —
- * this is meant to stay a single named exception, not grow back into the
- * old per-face table split.
+ * Each face uses the matching part of the vanilla torso skin UV layout, so the
+ * attached geometry samples the player's own skin instead of a separate tint
+ * texture. V is flipped on every face so the image's top edge stays at the
+ * model's top edge when viewed from that face.
  */
 public final class BoxDeformableModel implements IDeformableModel {
 
@@ -56,18 +44,16 @@ public final class BoxDeformableModel implements IDeformableModel {
         // Helper to add a quad face (4 vertices + 6 indices)
         // Vertices are added in order: bottom-left (0,0), bottom-right (1,0), top-right
         // (1,1), top-left (0,1)
-        addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, minZ), new Vec3(hx, -hy, minZ),
-                new Vec3(hx, hy, minZ), new Vec3(-hx, hy, minZ), null, false, false); // Back
         addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.NORTH, true, true); // was flipV=true
+                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.NORTH, true, true);
         addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(-hx, -hy, minZ),
-                new Vec3(-hx, hy, minZ), new Vec3(-hx, hy, maxZ), UVDirection.WEST, false, false); // Left
+                new Vec3(-hx, hy, minZ), new Vec3(-hx, hy, maxZ), UVDirection.WEST, false, true); // Left
         addFace(vertexList, indexList, nodeRest, new Vec3(hx, -hy, minZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, hy, maxZ), new Vec3(hx, hy, minZ), UVDirection.EAST, false, false); // Right
+                new Vec3(hx, hy, maxZ), new Vec3(hx, hy, minZ), UVDirection.EAST, false, true); // Right
         addFace(vertexList, indexList, nodeRest, new Vec3(-hx, hy, minZ), new Vec3(hx, hy, minZ),
-                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.DOWN, false, false); // was UVDirection.UP
+                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.DOWN, false, true);
         addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, -hy, minZ), new Vec3(-hx, -hy, minZ), UVDirection.UP, true, false); // was UVDirection.DOWN
+                new Vec3(hx, -hy, minZ), new Vec3(-hx, -hy, minZ), UVDirection.UP, true, true);
 
         vertices = vertexList.toArray(new ModelVertex[0]);
         indices = indexList.stream().mapToInt(Integer::intValue).toArray();

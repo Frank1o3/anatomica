@@ -9,7 +9,6 @@ import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.model.IDeformableModel;
 import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
-import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.franklylib.client.render.AttachmentPoint;
 import com.frank1o3.franklylib.client.render.FranklyAttachmentRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -110,12 +109,12 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
             var renderType = RenderTypes
                     .armorCutoutNoCull(layer.getTextureLocation(EquipmentClientInfo.LayerType.HUMANOID));
             FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
-                    ModelMeshCache.get(model, side < 0 ? UVLayout.DEFAULT_LEFT : UVLayout.DEFAULT_RIGHT),
+                    ModelMeshCache.get(model, side < 0 ? config.leftUvLayout() : config.rightUvLayout(), side),
                     new BoundMeshDeformer(model, engine, config.size()), renderType,
                     packedLight, OverlayTexture.NO_OVERLAY, ARGB.opaque(color), partialTick);
             if (glint) {
                 FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
-                        ModelMeshCache.get(model, side < 0 ? UVLayout.DEFAULT_LEFT : UVLayout.DEFAULT_RIGHT),
+                        ModelMeshCache.get(model, side < 0 ? config.leftUvLayout() : config.rightUvLayout(), side),
                         new BoundMeshDeformer(model, engine, config.size()),
                         RenderTypes.trimmedArmorGlint(), packedLight, OverlayTexture.NO_OVERLAY, -1, partialTick);
             }

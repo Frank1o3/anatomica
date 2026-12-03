@@ -39,7 +39,8 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final int PANEL_HEIGHT = 300;
     private static final int PADDING = 12;
     private static final int ROW_HEIGHT = 22;
-    private static final int SLIDER_WIDTH = PANEL_WIDTH - (PADDING * 2);
+    private static final int PREVIEW_GAP = 12;
+    private static final int MAX_PREVIEW_WIDTH = 220;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
     private static final Identifier CONTROL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "control");
     private static final Identifier ACCENT_STYLE = Identifier.fromNamespaceAndPath("anatomica", "accent");
@@ -47,7 +48,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private enum Tab {
-        GENERAL, PHYSICS, MODEL, APPEARANCE, UV
+        GENERAL, SHAPE, PHYSICS, MODEL, UV
     }
 
     private enum Side {
@@ -70,8 +71,17 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private FaceUVPicker faceUvPicker;
 
     public BodyCustomizationScreen(@Nullable Screen parent) {
-        super(Component.translatable("screen.anatomica.body_customization"), parent, PANEL_WIDTH, PANEL_HEIGHT);
+        super(Component.translatable("screen.anatomica.body_customization"), parent, preferredPanelWidth(), PANEL_HEIGHT);
         setUiStyle(PANEL_STYLE);
+    }
+
+    private static int preferredPanelWidth() {
+        int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        return Math.min(PANEL_WIDTH, Math.max(280, screenWidth - 200));
+    }
+
+    private int contentWidth() {
+        return panelWidth - PADDING * 2;
     }
 
     @Override
@@ -88,10 +98,10 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         int x = panelX() + PADDING;
         int tabY = panelY() + 20;
 
-        List<Tab> tabs = new ArrayList<>(List.of(Tab.GENERAL, Tab.PHYSICS, Tab.MODEL, Tab.APPEARANCE, Tab.UV));
+        List<Tab> tabs = new ArrayList<>(List.of(Tab.GENERAL, Tab.SHAPE, Tab.PHYSICS, Tab.MODEL, Tab.UV));
 
         addRenderableWidget(FranklyTabBar.<Tab>builder()
-                .bounds(x, tabY, SLIDER_WIDTH, 16)
+                .bounds(x, tabY, contentWidth(), 16)
                 .tabs(tabs)
                 .labelMapper(tab -> Component.translatable("tab.anatomica." + tab.name().toLowerCase()))
                 .current(currentTab)
@@ -99,14 +109,34 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .style(CONTROL_STYLE)
                 .build());
 
+        addPreviewWidget();
+
         int y = tabY + 22;
         switch (currentTab) {
             case GENERAL -> initGeneralTab(x, y);
+            case SHAPE -> initShapeTab(x, y);
             case PHYSICS -> initPhysicsTab(x, y);
             case MODEL -> initModelTab(x, y);
-            case APPEARANCE -> initAppearanceTab(x, y);
             case UV -> initUvTab(x, y);
         }
+    }
+
+    private void addPreviewWidget() {
+        int leftSpace = panelX() - PREVIEW_GAP;
+        int rightSpace = width - panelX() - panelWidth - PREVIEW_GAP;
+        boolean onLeft = leftSpace > rightSpace;
+        int available = Math.max(40, onLeft ? leftSpace : rightSpace);
+        int previewWidth = Math.min(MAX_PREVIEW_WIDTH, available);
+        int previewHeight = Math.min(360, Math.max(120, height - 32));
+        int previewX = onLeft ? panelX() - PREVIEW_GAP - previewWidth : panelX() + panelWidth + PREVIEW_GAP;
+        int previewY = (height - previewHeight) / 2;
+        addRenderableWidget(FranklyEntityPreviewWidget.builder()
+                .bounds(previewX, previewY, previewWidth, previewHeight)
+                .previewSize(Math.min(112, previewHeight / 3))
+                .entity(() -> Minecraft.getInstance().player)
+                .lockedScale(1.0f)
+                .style(PREVIEW_STYLE)
+                .build());
     }
 
     private void switchTab(Tab tab) {
@@ -115,16 +145,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     }
 
     private void initGeneralTab(int x, int y) {
-        int previewWidth = 88;
-        int sliderWidth = SLIDER_WIDTH - previewWidth - PADDING;
-
-        addRenderableWidget(FranklyEntityPreviewWidget.builder()
-                .bounds(x + sliderWidth + PADDING, y, previewWidth, 140)
-                .previewSize(36)
-                .entity(() -> Minecraft.getInstance().player)
-                .lockedScale(1.0f)
-                .style(PREVIEW_STYLE)
-                .build());
+        int sliderWidth = contentWidth();
 
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
@@ -200,12 +221,27 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addDoneButton();
     }
 
+    private void initShapeTab(int x, int y) {
+        addRenderableWidget(FranklyCheckbox.builder()
+                .bounds(x, y, 14, 14)
+                .label(Component.translatable("option.anatomica.body_shape_enabled"))
+                .checked(working.bodyShapeEnabled())
+                .onToggle(value -> { working.setBodyShapeEnabled(value); pushToServer(); rebuildWidgets(); })
+                .style(CONTROL_STYLE)
+                .build());
+        y += 24;
+        addRenderableWidget(shapeSlider("waist", x, y, working.waist(), working::setWaist)); y += ROW_HEIGHT;
+        addRenderableWidget(shapeSlider("hips", x, y, working.hips(), working::setHips)); y += ROW_HEIGHT;
+        addRenderableWidget(shapeSlider("seat_depth", x, y, working.seatDepth(), working::setSeatDepth));
+        addDoneButton();
+    }
+
     private void initModelTab(int x, int y) {
         List<Identifier> engineIds = new ArrayList<>();
         AnatomicaRegistries.PHYSICS_ENGINES.keySet().forEach(engineIds::add);
 
         addRenderableWidget(FranklyDropdown.<Identifier>builder()
-                .bounds(x, y, SLIDER_WIDTH, 20)
+                .bounds(x, y, contentWidth(), 20)
                 .options(engineIds)
                 .current(working.physicsEngineId())
                 .labelMapper(id -> Component.literal(id.getPath()))
@@ -222,7 +258,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         AnatomicaRegistries.INNER_MODELS.keySet().forEach(modelIds::add);
 
         addRenderableWidget(FranklyDropdown.<Identifier>builder()
-                .bounds(x, y, SLIDER_WIDTH, 20)
+                .bounds(x, y, contentWidth(), 20)
                 .options(modelIds)
                 .current(working.modelId())
                 .labelMapper(this::modelDisplayName)
@@ -238,53 +274,20 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addDoneButton();
     }
 
-    private void initAppearanceTab(int x, int y) {
-        int row = ROW_HEIGHT;
-        addRenderableWidget(colorChannelSlider("breast_color_red", x, y, SLIDER_WIDTH,
-                working.innerColor(), 16, false));
-        y += row;
-        addRenderableWidget(colorChannelSlider("breast_color_green", x, y, SLIDER_WIDTH,
-                working.innerColor(), 8, false));
-        y += row;
-        addRenderableWidget(colorChannelSlider("breast_color_blue", x, y, SLIDER_WIDTH,
-                working.innerColor(), 0, false));
-        y += row + 4;
-        addRenderableWidget(colorChannelSlider("nipple_color_red", x, y, SLIDER_WIDTH,
-                working.nippleColor(), 16, true));
-        y += row;
-        addRenderableWidget(colorChannelSlider("nipple_color_green", x, y, SLIDER_WIDTH,
-                working.nippleColor(), 8, true));
-        y += row;
-        addRenderableWidget(colorChannelSlider("nipple_color_blue", x, y, SLIDER_WIDTH,
-                working.nippleColor(), 0, true));
-        addDoneButton();
-    }
-
-    private FranklySlider colorChannelSlider(String key, int x, int y, int width,
-            int color, int shift, boolean nipple) {
+    private FranklySlider shapeSlider(String key, int x, int y, float initial,
+            java.util.function.Consumer<Float> setter) {
         return FranklySlider.builder()
-                .bounds(x, y, width, 20)
-                .range(0, 255)
-                .step(1)
-                .initialValue((color >>> shift) & 0xFF)
+                .bounds(x, y, contentWidth(), 20)
+                .range(0.0, 1.0)
+                .step(0.01)
+                .initialValue(initial)
                 .label(Component.translatable("option.anatomica." + key))
-                .formatterString(v -> String.format("%03d", (int) Math.round(v)))
-                .onValueChanged(v -> {
-                    int channel = (int) Math.round((double) v);
-                    if (nipple) {
-                        working.setNippleColor(withRgbChannel(working.nippleColor(), shift, channel));
-                    } else {
-                        working.setInnerColor(withRgbChannel(working.innerColor(), shift, channel));
-                    }
-                })
+                .formatterString(v -> String.format("%.0f%%", v * 100.0))
+                .onValueChanged(v -> setter.accept((float) (double) v))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
                 .build();
-    }
-
-    private static int withRgbChannel(int color, int shift, int value) {
-        return (color & ~(0xFF << shift)) | ((value & 0xFF) << shift) | 0xFF000000;
     }
 
     private Component modelDisplayName(Identifier id) {
@@ -293,9 +296,9 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     }
 
     private void initUvTab(int x, int y) {
-        int pickerSize = 140;
+        int pickerSize = Math.min(140, contentWidth() / 2 - 8);
         int rightX = x + pickerSize + 12;
-        int rightWidth = SLIDER_WIDTH - pickerSize - 12;
+        int rightWidth = contentWidth() - pickerSize - 12;
 
         if (working.independentSides()) {
             addRenderableWidget(FranklyTabBar.<Side>builder()
@@ -410,7 +413,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private void addDoneButton() {
         addRenderableWidget(FranklyButton.builder()
-                .bounds(panelX() + PADDING, panelY() + PANEL_HEIGHT - 24, SLIDER_WIDTH, 20)
+                .bounds(panelX() + PADDING, panelY() + PANEL_HEIGHT - 24, contentWidth(), 20)
                 .message(Component.translatable("gui.done"))
                 .onPress(btn -> onClose())
                 .style(ACCENT_STYLE)
@@ -497,7 +500,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private FranklySlider bounceSlider(int x, int y) {
         return FranklySlider.builder()
-                .bounds(x, y, SLIDER_WIDTH, 20)
+                .bounds(x, y, contentWidth(), 20)
                 .range(0.0, 1.0)
                 .step(0.01)
                 .initialValue(working.bounceStrength())
@@ -512,7 +515,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private FranklySlider softnessSlider(int x, int y) {
         return FranklySlider.builder()
-                .bounds(x, y, SLIDER_WIDTH, 20)
+                .bounds(x, y, contentWidth(), 20)
                 .range(0.0, 1.0)
                 .step(0.01)
                 .initialValue(working.softness())
@@ -549,11 +552,11 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
             int mouseX, int mouseY, float delta) {
         // A quiet header band gives the screen a clear visual hierarchy without
         // competing with the player preview or the UV editor.
-        FranklyUiStyle.drawRoundedRect(graphics, panelX + 8, panelY + 7, PANEL_WIDTH - 16, 29,
+        FranklyUiStyle.drawRoundedRect(graphics, panelX + 8, panelY + 7, panelWidth - 16, 29,
                 0x99131A31, 6);
         graphics.fill(panelX + 18, panelY + 15, panelX + 52, panelY + 17, 0xFFB98AFF);
         graphics.fill(panelX + 56, panelY + 15, panelX + 72, panelY + 17, 0xFF688EDC);
         Component tab = Component.translatable("tab.anatomica." + currentTab.name().toLowerCase());
-        graphics.text(font, tab, panelX + PANEL_WIDTH - 18 - font.width(tab), panelY + 11, 0xFF8EA7FF, false);
+        graphics.text(font, tab, panelX + panelWidth - 18 - font.width(tab), panelY + 11, 0xFF8EA7FF, false);
     }
 }

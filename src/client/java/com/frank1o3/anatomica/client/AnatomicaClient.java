@@ -9,8 +9,6 @@ import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.render.BodyArmorRenderLayer;
 import com.frank1o3.anatomica.client.render.BodyPhysicsTicker;
-import com.frank1o3.anatomica.client.render.BodyRenderLayer;
-import com.frank1o3.anatomica.client.render.BreastMaskTextures;
 import com.frank1o3.anatomica.client.render.ClientBodyPhysics;
 import com.frank1o3.anatomica.client.render.ModelMeshCache;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -50,8 +48,6 @@ public class AnatomicaClient implements ClientModInitializer {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 Anatomica.id("clear_model_caches"),
                 (ResourceManagerReloadListener) manager -> {
-                    BreastMaskTextures.invalidate();
-                    BodyRenderLayer.clearModelCache();
                     BodyArmorRenderLayer.clearModelCache();
                     ModelMeshCache.clear();
                 });
