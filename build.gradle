@@ -34,7 +34,12 @@ loom {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "com.frank1o3.franklylib:franklylib:${project.franklylib_version}"
+    implementation("com.frank1o3.franklylib:franklylib:${project.franklylib_version}") {
+        // Fabric API is declared as a mod dependency by FranklyLib and is
+        // provided by this project at runtime; don't inherit the library's
+        // build-time Fabric API version as a second Maven runtime dependency.
+        exclude group: "net.fabricmc.fabric-api", module: "fabric-api"
+    }
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
