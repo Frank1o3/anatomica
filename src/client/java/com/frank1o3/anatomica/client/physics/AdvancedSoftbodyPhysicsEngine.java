@@ -422,7 +422,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
                         posY,
                         posZ,
                         invMass,
-                        Mth.lerp(config.softness(), 0.9f, 0.35f));
+                        Mth.lerp(config.softness(), 0.8f, 0.35f));
                 solveDistanceConstraints(
                         config,
                         substepDelta);

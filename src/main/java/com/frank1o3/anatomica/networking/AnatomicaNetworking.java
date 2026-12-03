@@ -1,5 +1,9 @@
 package com.frank1o3.anatomica.networking;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.data.ServerEntityBodyData;
 
@@ -10,10 +14,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class AnatomicaNetworking {
 
@@ -57,7 +57,7 @@ public final class AnatomicaNetworking {
             UUID uuid = trackedPlayer.getUUID();
             ServerEntityBodyData data = ServerEntityBodyData.get(trackedPlayer.level().getServer());
             if (data.has(uuid)) {
-                ServerPlayNetworking.send(observer, new BodySyncPacket(uuid, data.get(uuid)));
+                ServerPlayNetworking.send(observer, new BodySyncPacket(uuid, data.get(uuid).forTracking()));
             }
         });
     }
@@ -96,9 +96,12 @@ public final class AnatomicaNetworking {
     }
 
     private static void broadcastToTrackingPlayers(ServerPlayer sender, BodySyncPacket payload) {
+        BodySyncPacket trackingPayload = new BodySyncPacket(payload.uuid(), payload.data().forTracking());
         for (ServerPlayer tracking : PlayerLookup.tracking(sender)) {
-            ServerPlayNetworking.send(tracking, payload);
+            ServerPlayNetworking.send(tracking, trackingPayload);
         }
+        // Keep the owner's local copy of breastsEnabled unchanged; it is a saved
+        // preference.
         ServerPlayNetworking.send(sender, payload);
     }
 

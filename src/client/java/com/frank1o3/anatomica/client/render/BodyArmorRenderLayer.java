@@ -1,14 +1,19 @@
 package com.frank1o3.anatomica.client.render;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.frank1o3.anatomica.client.data.EntityBodyData;
+import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.model.IDeformableModel;
 import com.frank1o3.anatomica.model.ModelFactory;
-import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
+import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.franklylib.client.render.AttachmentPoint;
 import com.frank1o3.franklylib.client.render.FranklyAttachmentRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,11 +31,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-import com.frank1o3.anatomica.physics.BodyAttachmentMath;
-
 /**
  * Renders the configured body mesh with the worn chestplate's equipment
  * texture.
@@ -39,7 +39,6 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
         extends RenderLayer<S, M> {
 
     private static final Map<Identifier, IDeformableModel> MODEL_INSTANCE_CACHE = new ConcurrentHashMap<>();
-    private static final Map<Identifier, IDeformableModel> CLOTH_MODEL_INSTANCE_CACHE = new ConcurrentHashMap<>();
 
     private final EquipmentAssetManager equipmentAssets;
 
@@ -51,7 +50,6 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
     /** Invalidates resource-dependent model instances after a resource reload. */
     public static void clearModelCache() {
         MODEL_INSTANCE_CACHE.clear();
-        CLOTH_MODEL_INSTANCE_CACHE.clear();
     }
 
     @Override
@@ -97,33 +95,6 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
         renderSide(poseStack, renderQueue, state, packedLight, config, model, physics.rightEngine(), 1,
                 layers, dyedColor, glint, partialTick);
 
-        // Cloth garment layer rendered with chestplate equipment texture
-        if (config.clothEnabled()) {
-            IDeformableModel clothModel = resolveClothModel(config.clothModelId());
-            if (clothModel != null && physics.clothEngine() != null) {
-                AttachmentPoint clothAttachment = BodyAttachmentMath.forCloth(config);
-                for (EquipmentClientInfo.Layer layer : layers) {
-                    int color = colorForLayer(layer, dyedColor);
-                    if (color == 0) {
-                        continue;
-                    }
-                    var renderType = RenderTypes
-                            .armorCutoutNoCull(layer.getTextureLocation(EquipmentClientInfo.LayerType.HUMANOID));
-                    FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), clothAttachment,
-                            ModelMeshCache.get(clothModel, UVLayout.DEFAULT_TORSO),
-                            new BoundMeshDeformer(clothModel, physics.clothEngine()), renderType,
-                            packedLight, OverlayTexture.NO_OVERLAY, ARGB.opaque(color), partialTick);
-                    if (glint) {
-                        FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(),
-                                clothAttachment,
-                                ModelMeshCache.get(clothModel, UVLayout.DEFAULT_TORSO),
-                                new BoundMeshDeformer(clothModel, physics.clothEngine()),
-                                RenderTypes.trimmedArmorGlint(), packedLight, OverlayTexture.NO_OVERLAY, -1,
-                                partialTick);
-                    }
-                }
-            }
-        }
     }
 
     private void renderSide(PoseStack poseStack, SubmitNodeCollector renderQueue, S state, int packedLight,
@@ -140,12 +111,12 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
                     .armorCutoutNoCull(layer.getTextureLocation(EquipmentClientInfo.LayerType.HUMANOID));
             FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
                     ModelMeshCache.get(model, side < 0 ? UVLayout.DEFAULT_LEFT : UVLayout.DEFAULT_RIGHT),
-                    new BoundMeshDeformer(model, engine), renderType,
+                    new BoundMeshDeformer(model, engine, config.size()), renderType,
                     packedLight, OverlayTexture.NO_OVERLAY, ARGB.opaque(color), partialTick);
             if (glint) {
                 FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
                         ModelMeshCache.get(model, side < 0 ? UVLayout.DEFAULT_LEFT : UVLayout.DEFAULT_RIGHT),
-                        new BoundMeshDeformer(model, engine),
+                        new BoundMeshDeformer(model, engine, config.size()),
                         RenderTypes.trimmedArmorGlint(), packedLight, OverlayTexture.NO_OVERLAY, -1, partialTick);
             }
         }
@@ -164,10 +135,4 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
         });
     }
 
-    private static IDeformableModel resolveClothModel(Identifier modelId) {
-        return CLOTH_MODEL_INSTANCE_CACHE.computeIfAbsent(modelId, id -> {
-            ModelFactory factory = AnatomicaRegistries.CLOTH_MODELS.get(id).get().value();
-            return factory != null ? factory.create() : null;
-        });
-    }
 }

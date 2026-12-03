@@ -22,6 +22,8 @@ public final class BodyConfig implements IBodyConfig {
 
     @ConfigEntry(id = "breasts_enabled")
     private boolean breastsEnabled = AnatomicaConfig.BREASTS_ENABLED.defaultValue();
+    @ConfigEntry(id = "adult_anatomy_opt_in")
+    private boolean adultAnatomyOptIn = true;
     @ConfigEntry
     @Range(min = 0.0, max = 1.0)
     private float size = AnatomicaConfig.SIZE.defaultValue();
@@ -61,12 +63,10 @@ public final class BodyConfig implements IBodyConfig {
     private Identifier physicsEngineId = AnatomicaConfig.PHYSICS_ENGINE_ID.defaultValue();
     @ConfigEntry(id = "model")
     private Identifier modelId = AnatomicaConfig.MODEL_ID.defaultValue();
-    @ConfigEntry(id = "cloth_model")
-    private Identifier clothModelId = AnatomicaConfig.CLOTH_MODEL_ID.defaultValue();
-    @ConfigEntry(id = "cloth_enabled")
-    private boolean clothEnabled = AnatomicaConfig.CLOTH_ENABLED.defaultValue();
     @ConfigEntry(id = "inner_color")
     private int innerColor = AnatomicaConfig.INNER_COLOR.defaultValue();
+    @ConfigEntry(id = "nipple_color")
+    private int nippleColor = AnatomicaConfig.NIPPLE_COLOR.defaultValue();
     @ConfigEntry(id = "show_in_armor")
     private boolean showInArmor = AnatomicaConfig.SHOW_IN_ARMOR.defaultValue();
 
@@ -76,6 +76,7 @@ public final class BodyConfig implements IBodyConfig {
     /** Creates an independent copy without serializing through NBT. */
     public BodyConfig(BodyConfig other) {
         breastsEnabled = other.breastsEnabled;
+        adultAnatomyOptIn = true;
         size = other.size;
         petite = other.petite;
         offsetX = other.offsetX;
@@ -91,9 +92,8 @@ public final class BodyConfig implements IBodyConfig {
         softness = other.softness;
         physicsEngineId = other.physicsEngineId;
         modelId = other.modelId;
-        clothModelId = other.clothModelId;
-        clothEnabled = other.clothEnabled;
         innerColor = other.innerColor;
+        nippleColor = other.nippleColor;
         showInArmor = other.showInArmor;
     }
 
@@ -107,6 +107,16 @@ public final class BodyConfig implements IBodyConfig {
 
     public void setBreastsEnabled(boolean value) {
         this.breastsEnabled = value;
+    }
+
+    public boolean adultAnatomyOptIn() {
+        return true;
+    }
+
+    public void setAdultAnatomyOptIn(boolean value) {
+        // Retain the serialized field for old profile/network compatibility,
+        // but anatomy is no longer gated behind a separate opt-in.
+        this.adultAnatomyOptIn = true;
     }
 
     public float size() {
@@ -229,28 +239,20 @@ public final class BodyConfig implements IBodyConfig {
         this.modelId = AnatomicaConfig.MODEL_ID.clamp(value);
     }
 
-    public Identifier clothModelId() {
-        return clothModelId;
-    }
-
-    public void setClothModelId(Identifier value) {
-        this.clothModelId = AnatomicaConfig.CLOTH_MODEL_ID.clamp(value);
-    }
-
-    public boolean clothEnabled() {
-        return clothEnabled;
-    }
-
-    public void setClothEnabled(boolean value) {
-        this.clothEnabled = value;
-    }
-
     public int innerColor() {
         return innerColor;
     }
 
     public void setInnerColor(int value) {
         this.innerColor = AnatomicaConfig.INNER_COLOR.clamp(value);
+    }
+
+    public int nippleColor() {
+        return nippleColor;
+    }
+
+    public void setNippleColor(int value) {
+        this.nippleColor = AnatomicaConfig.NIPPLE_COLOR.clamp(value);
     }
 
     public boolean showInArmor() {
@@ -291,16 +293,17 @@ public final class BodyConfig implements IBodyConfig {
 
     /** Converts to the compact, NBT-free representation used on the network. */
     public BodySyncData toSyncData() {
-        return new BodySyncData(breastsEnabled, size, petite, offsetX, offsetY, offsetZ,
+        return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout.copy(), rightUvLayout.copy(), spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId.toString(), modelId.toString(),
-                clothModelId.toString(), clothEnabled, innerColor, showInArmor);
+                "anatomica:cloth_basic", false, innerColor, nippleColor, showInArmor);
     }
 
     /** Builds a validated client config from data received from the server. */
     public static BodyConfig fromSyncData(BodySyncData data) {
         BodyConfig config = new BodyConfig();
         config.setBreastsEnabled(data.breastsEnabled());
+        config.setAdultAnatomyOptIn(data.adultAnatomyOptIn());
         config.setSize(data.size());
         config.setPetite(data.petite());
         config.setOffsetX(data.offsetX());
@@ -320,11 +323,8 @@ public final class BodyConfig implements IBodyConfig {
         Identifier modelId = Identifier.tryParse(data.modelId());
         if (modelId != null)
             config.setModelId(modelId);
-        Identifier clothModelId = Identifier.tryParse(data.clothModelId());
-        if (clothModelId != null)
-            config.setClothModelId(clothModelId);
-        config.setClothEnabled(data.clothEnabled());
         config.setInnerColor(data.innerColor());
+        config.setNippleColor(data.nippleColor());
         config.setShowInArmor(data.showInArmor());
         return config;
     }

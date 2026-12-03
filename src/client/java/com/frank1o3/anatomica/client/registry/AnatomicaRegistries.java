@@ -3,7 +3,7 @@ package com.frank1o3.anatomica.client.registry;
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BreastDeformableModel;
-import com.frank1o3.anatomica.client.model.ClothDeformableModel;
+import com.frank1o3.anatomica.client.model.BoxDeformableModel;
 import com.frank1o3.anatomica.client.model.RoundedBreastDeformableModel;
 import com.frank1o3.anatomica.client.model.WedgeDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceKey;
 
 /**
  * Registries for the pluggable, mod-extensible content in Anatomica:
- * physics engines, inner deformable models, and cloth deformable models.
+ * physics engines and deformable body models.
  * All are defaulted registries so an unknown id resolves to a safe built-in
  * default rather than crashing.
  *
@@ -46,13 +46,6 @@ public final class AnatomicaRegistries {
             .createDefaulted(INNER_MODELS_KEY, Anatomica.id("breast"))
             .buildAndRegister();
 
-    private static final ResourceKey<Registry<ModelFactory>> CLOTH_MODELS_KEY = ResourceKey
-            .createRegistryKey(Anatomica.id("cloth_models"));
-
-    public static final DefaultedRegistry<ModelFactory> CLOTH_MODELS = FabricRegistryBuilder
-            .createDefaulted(CLOTH_MODELS_KEY, Anatomica.id("cloth_basic"))
-            .buildAndRegister();
-
     private AnatomicaRegistries() {
     }
 
@@ -74,11 +67,10 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("wedge"), WedgeDeformableModel::new);
+        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("rounded"),
                 RoundedBreastDeformableModel::new);
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("breast"), BreastDeformableModel::new);
 
-        Registry.register(AnatomicaRegistries.CLOTH_MODELS, Anatomica.id("cloth_basic"),
-                ClothDeformableModel::new);
     }
 }

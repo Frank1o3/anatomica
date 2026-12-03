@@ -35,6 +35,8 @@ Anatomica is in **stable beta**. Its core customization, rendering, physics, net
 
 Other mods can register their own body models and physics engines through Anatomica's registries — this is done through mod code rather than resource-pack JSON. See the [source repository](https://github.com/Frank1o3/anatomica) for details.
 
+Anatomica's built-in physics engines are Java based. The block model is selected by default for a simple, Minecraft-style shape. The optional torso overlay has been removed, and regular player clothing continues to render through Minecraft's normal equipment layers.
+
 ## FranklyLib
 
 Anatomica uses FranklyLib for its UI and rendering support. Maintaining that library benefits Anatomica and other projects, so bug reports, testing feedback, and contributions to FranklyLib are welcome too.

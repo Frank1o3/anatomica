@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.client.physics;
 
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.client.model.BreastVolumeScale;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.franklylib.Vec3;
@@ -70,6 +71,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private final SoftbodyGridLayout.Layout layout;
     private final int[][] constraintPairs;
     private final float[] restLengths;
+    private float appliedVolumeSetting = Float.NaN;
     private final int[][] volumeCells;
     private final float restVolume;
     /**
@@ -162,6 +164,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             return;
         }
 
+        updateVolumeRestLengths(config.petite());
+
         int n = posX.length;
         System.arraycopy(posX, 0, prevPosX, 0, n);
         System.arraycopy(posY, 0, prevPosY, 0, n);
@@ -173,6 +177,28 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         enforceBounds();
         deriveVelocities(deltaTime, config);
 
+    }
+
+    /** Keeps spring lengths and the pressure target on the same configured pose. */
+    private void updateVolumeRestLengths(float setting) {
+        if (Float.compare(setting, appliedVolumeSetting) == 0) {
+            return;
+        }
+        appliedVolumeSetting = setting;
+        float depthScale = BreastVolumeScale.depthScale(setting);
+        Vec3[] rest = layout.restPositions();
+        for (int c = 0; c < constraintPairs.length; c++) {
+            int a = constraintPairs[c][0];
+            int b = constraintPairs[c][1];
+            Vec3 from = rest[a];
+            Vec3 to = rest[b];
+            float zA = layout.fixed()[a] ? from.z() : from.z() * depthScale;
+            float zB = layout.fixed()[b] ? to.z() : to.z() * depthScale;
+            float dx = from.x() - to.x();
+            float dy = from.y() - to.y();
+            float dz = zA - zB;
+            restLengths[c] = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
     }
 
     // -------------------------------------------------------------------
@@ -371,8 +397,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
      * and lateral motion while pressure pushes an inward-collapsing mesh back
      * out from its anchored back layer.
      */
-    private void applyVolumeConstraint(float strength) {
-        if (strength <= 0f || restVolume <= 0f) {
+    private void applyVolumeConstraint(float setting) {
+        if (restVolume <= 0f) {
             return;
         }
         float currentVolume = totalVolume(posX, posY, posZ);
@@ -380,11 +406,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             return;
         }
 
-        float targetDepthScale = Mth.clamp(restVolume / currentVolume, 0.85f, 1.20f);
-        float correction = Mth.lerp(
-                Mth.clamp(strength * 0.35f, 0.0f, 1.0f),
-                1.0f,
-                targetDepthScale);
+        float targetVolume = restVolume * BreastVolumeScale.depthScale(setting);
+        float correction = Mth.clamp(targetVolume / currentVolume, 0.85f, 1.20f);
         for (int i = 0; i < posZ.length; i++) {
             if (!layout.fixed()[i]) {
                 posZ[i] *= correction;

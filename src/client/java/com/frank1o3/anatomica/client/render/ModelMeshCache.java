@@ -1,5 +1,8 @@
 package com.frank1o3.anatomica.client.render;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.frank1o3.anatomica.model.IDeformableModel;
 import com.frank1o3.anatomica.model.ModelVertex;
 import com.frank1o3.anatomica.uv.UVDirection;
@@ -7,9 +10,6 @@ import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.anatomica.uv.UVQuad;
 import com.frank1o3.franklylib.Mesh;
 import com.frank1o3.franklylib.MeshVertex;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class ModelMeshCache {
 
@@ -51,6 +51,7 @@ public final class ModelMeshCache {
             }
             meshVertices[i] = new MeshVertex(v.restPosition(), u, vv);
         }
-        return Mesh.of(meshVertices, model.indices());
+        // Smooth base-pose normals reduce the faceted look on curved meshes.
+        return Mesh.of(meshVertices, model.indices()).withComputedNormals();
     }
 }

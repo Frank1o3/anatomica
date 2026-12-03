@@ -7,7 +7,7 @@ import net.minecraft.util.Mth;
 
 /**
  * Shared math utilities for computing attachment points and coordinate transformations
- * for body and garment rendering layers.
+ * for body rendering layers.
  */
 public final class BodyAttachmentMath {
 
@@ -35,7 +35,9 @@ public final class BodyAttachmentMath {
                 config.offsetX() + sideSign * (SIDE_X_OFFSET + config.spread()),
                 BASE_Y_OFFSET + config.offsetY(),
                 BASE_Z_OFFSET - config.offsetZ());
-        float scale = 0.5f + config.size();
+        // Body size is applied by the mesh deformer, weighted toward the front
+        // of the mound, so the chest-side attachment footprint stays fixed.
+        float scale = 1.0f;
 
         // Cleavage is a presentation setting: rotate each breast away from the
         // centre of the chest around its anchored back layer. It deliberately
@@ -45,22 +47,4 @@ public final class BodyAttachmentMath {
         return new AttachmentPoint(BODY_TARGET_PART, offset, rotation, scale);
     }
 
-    /**
-     * Builds the attachment point for the outer cloth layer.
-     *
-     * <p>Cloth is modeled as a single unified garment spanning both breasts rather than
-     * split per-side meshes. It attaches to the center of the chest (X-offset without lateral
-     * spread or cleavage tilt) so that both breast sides are covered symmetrically.
-     *
-     * @param config the entity body configuration
-     * @return the resolved centered {@link AttachmentPoint}
-     */
-    public static AttachmentPoint forCloth(IBodyConfig config) {
-        Vec3 offset = new Vec3(
-                config.offsetX(),
-                BASE_Y_OFFSET + config.offsetY(),
-                BASE_Z_OFFSET - config.offsetZ());
-        float scale = 0.5f + config.size();
-        return new AttachmentPoint(BODY_TARGET_PART, offset, Vec3.ZERO, scale);
-    }
 }

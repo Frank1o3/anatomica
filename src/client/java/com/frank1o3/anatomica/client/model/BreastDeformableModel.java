@@ -32,14 +32,14 @@ import net.minecraft.util.Mth;
  * passes.
  */
 public final class BreastDeformableModel implements IDeformableModel {
-    private static final int SUBDIVISIONS = 24;
+    private static final int SUBDIVISIONS = 28;
     private static final int INFLUENCES_PER_VERTEX = 8;
     private static final Identifier ID = Anatomica.id("breast");
 
     /**
      * How far below dead-center (in normalized [-1,1] space) the mound's peak sits.
      */
-    private static final float VERTICAL_BIAS = 0.25f;
+    private static final float VERTICAL_BIAS = 0.16f;
 
     /**
      * Falloff reach above the biased center. Larger = the surface stays projected
@@ -50,16 +50,20 @@ public final class BreastDeformableModel implements IDeformableModel {
      * replaced: multiplying by a *larger* lower value made the bottom taper off
      * *sooner*, cutting it short instead of extending it).
      */
-    private static final float UPPER_REACH = 0.85f;
+    private static final float UPPER_REACH = 1.00f;
     /**
      * Falloff reach below the biased center — larger than {@link #UPPER_REACH} so
      * the underside projects further before going flush, giving a fuller lower
      * curve.
      */
-    private static final float LOWER_REACH = 1.15f;
-    private static final float HORIZONTAL_REACH = 1.15f; // 1.0 = current width; <1 narrower/close-set, >1
+    private static final float LOWER_REACH = 1.14f;
+    private static final float HORIZONTAL_REACH = 1.10f; // 1.0 = current width; <1 narrower/close-set, >1
                                                          // wider/side-set
-    private static final float CONE_MIX = 0.25f; // 0 = fully rounded dome, 1 = fully tapered/conical profile
+    private static final float CONE_MIX = 0.10f; // 0 = fully rounded dome, 1 = fully tapered/conical profile
+    private static final float EDGE_FEATHER = 0.18f;
+    private static final float NIPPLE_HEIGHT = 0.005f;
+    private static final float NIPPLE_RADIUS_X = 0.021f;
+    private static final float NIPPLE_RADIUS_Y = 0.017f;
 
     private final ModelVertex[] vertices;
     private final int[] indices;
@@ -150,7 +154,23 @@ public final class BreastDeformableModel implements IDeformableModel {
 
         depthFactor *= Mth.lerp(1.15f, 0.80f, gravity);
 
+        // Fade the complete open-mesh border into the chest plane. This keeps
+        // the silhouette continuous instead of ending as a raised disk rim.
+        float edgeDistance = Math.min(1f - Math.abs(nx), 1f - Math.abs(ny));
+        float edgeFactor = smoothFalloff(Mth.clamp(edgeDistance / EDGE_FEATHER, 0f, 1f));
+        depthFactor *= edgeFactor;
+
         float z = -SoftbodyGridLayout.DEPTH * depthFactor;
+
+        // A shallow, localized projection gives the nipple a readable silhouette
+        // while keeping it small enough to deform with the surrounding surface.
+        float nippleX = x / NIPPLE_RADIUS_X;
+        float nippleY = (y - VERTICAL_BIAS * SoftbodyGridLayout.HALF_HEIGHT) / NIPPLE_RADIUS_Y;
+        float nippleRadiusSquared = nippleX * nippleX + nippleY * nippleY;
+        if (nippleRadiusSquared < 1f) {
+            float nippleFalloff = smoothFalloff(1f - nippleRadiusSquared);
+            z -= NIPPLE_HEIGHT * nippleFalloff;
+        }
 
         return new Vec3(x, y, z);
     }

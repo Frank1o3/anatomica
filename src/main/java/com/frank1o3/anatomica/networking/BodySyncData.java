@@ -15,10 +15,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
  * coordinates occupy one byte (their valid range is 0..64).
  */
 public record BodySyncData(
-        boolean breastsEnabled, float size, float petite, float offsetX, float offsetY, float offsetZ,
+        boolean breastsEnabled, boolean adultAnatomyOptIn, float size, float petite, float offsetX, float offsetY,
+        float offsetZ,
         UVLayout leftUvLayout, UVLayout rightUvLayout, float spread, float cleavage,
         boolean independentSides, boolean physicsEnabled, float bounceStrength, float softness,
-        String physicsEngineId, String modelId, String clothModelId, boolean clothEnabled, int innerColor,
+        String physicsEngineId, String modelId,
+        // Reserved wire fields retained so existing profile data keeps its layout.
+        String clothModelId, boolean clothEnabled, int innerColor,
+        int nippleColor,
         boolean showInArmor) {
 
     private static final int MAX_IDENTIFIER_LENGTH = 128;
@@ -32,7 +36,8 @@ public record BodySyncData(
                 | (data.independentSides ? 1 << 1 : 0)
                 | (data.physicsEnabled ? 1 << 2 : 0)
                 | (data.showInArmor ? 1 << 3 : 0)
-                | (data.clothEnabled ? 1 << 4 : 0);
+                | (data.clothEnabled ? 1 << 4 : 0)
+                | (data.adultAnatomyOptIn ? 1 << 5 : 0);
         buffer.writeByte(flags);
         writeUnit(buffer, data.size);
         writeVolume(buffer, data.petite);
@@ -49,6 +54,7 @@ public record BodySyncData(
         buffer.writeUtf(data.modelId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.clothModelId, MAX_IDENTIFIER_LENGTH);
         buffer.writeInt(data.innerColor);
+        buffer.writeInt(data.nippleColor);
     }
 
     public static BodySyncData decode(RegistryFriendlyByteBuf buffer) {
@@ -68,9 +74,23 @@ public record BodySyncData(
         String model = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String clothModel = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         int innerColor = buffer.readInt();
-        return new BodySyncData((flags & 1) != 0, size, petite, offsetX, offsetY, offsetZ, left, right,
+        int nippleColor = buffer.readInt();
+        return new BodySyncData((flags & 1) != 0, (flags & (1 << 5)) != 0, size, petite, offsetX, offsetY, offsetZ,
+                left, right,
                 spread, cleavage, (flags & (1 << 1)) != 0, (flags & (1 << 2)) != 0, bounce, softness,
-                physicsEngine, model, clothModel, (flags & (1 << 4)) != 0, innerColor, (flags & (1 << 3)) != 0);
+                physicsEngine, model, clothModel, (flags & (1 << 4)) != 0, innerColor, nippleColor,
+                (flags & (1 << 3)) != 0);
+    }
+
+    /** Normalizes legacy profiles that still carry a false opt-in flag. */
+    public BodySyncData forTracking() {
+        if (adultAnatomyOptIn) {
+            return this;
+        }
+        return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
+                leftUvLayout, rightUvLayout, spread, cleavage, independentSides, physicsEnabled,
+                bounceStrength, softness, physicsEngineId, modelId, clothModelId, clothEnabled,
+                innerColor, nippleColor, showInArmor);
     }
 
     private static void writeUnit(RegistryFriendlyByteBuf buffer, float value) {
@@ -132,6 +152,7 @@ public record BodySyncData(
     private CompoundTag toNbt() {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("breastsEnabled", breastsEnabled);
+        tag.putBoolean("adultAnatomyOptIn", adultAnatomyOptIn);
         tag.putFloat("size", size);
         tag.putFloat("petite", petite);
         tag.putFloat("offsetX", offsetX);
@@ -150,12 +171,14 @@ public record BodySyncData(
         tag.putString("clothModelId", clothModelId);
         tag.putBoolean("clothEnabled", clothEnabled);
         tag.putInt("innerColor", innerColor);
+        tag.putInt("nippleColor", nippleColor);
         tag.putBoolean("showInArmor", showInArmor);
         return tag;
     }
 
     private static BodySyncData fromNbt(CompoundTag tag) {
-        return new BodySyncData(tag.getBooleanOr("breastsEnabled", false), tag.getFloatOr("size", 0.5F),
+        return new BodySyncData(tag.getBooleanOr("breastsEnabled", false), tag.getBooleanOr("adultAnatomyOptIn", false),
+                tag.getFloatOr("size", 0.5F),
                 tag.getFloatOr("petite", 0.0F), tag.getFloatOr("offsetX", 0.0F),
                 tag.getFloatOr("offsetY", 0.0F), tag.getFloatOr("offsetZ", 0.0F),
                 readLayout(tag.getCompoundOrEmpty("leftUvLayout")), readLayout(tag.getCompoundOrEmpty("rightUvLayout")),
@@ -167,6 +190,7 @@ public record BodySyncData(
                 tag.getStringOr("clothModelId", "anatomica:cloth_basic"),
                 tag.getBooleanOr("clothEnabled", true),
                 tag.getIntOr("innerColor", 0xFFD2A88C),
+                tag.getIntOr("nippleColor", 0xFF9A625B),
                 tag.getBooleanOr("showInArmor", true));
     }
 

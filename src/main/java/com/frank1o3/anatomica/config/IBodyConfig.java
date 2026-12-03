@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.config;
 
 import com.frank1o3.anatomica.uv.UVLayout;
+
 import net.minecraft.resources.Identifier;
 
 public interface IBodyConfig {
@@ -8,6 +9,10 @@ public interface IBodyConfig {
     boolean breastsEnabled();
 
     void setBreastsEnabled(boolean value);
+
+    boolean adultAnatomyOptIn();
+
+    void setAdultAnatomyOptIn(boolean value);
 
     float size();
 
@@ -69,17 +74,13 @@ public interface IBodyConfig {
 
     void setModelId(Identifier value);
 
-    Identifier clothModelId();
-
-    void setClothModelId(Identifier value);
-
-    boolean clothEnabled();
-
-    void setClothEnabled(boolean value);
-
     int innerColor();
 
     void setInnerColor(int value);
+
+    int nippleColor();
+
+    void setNippleColor(int value);
 
     boolean showInArmor();
 

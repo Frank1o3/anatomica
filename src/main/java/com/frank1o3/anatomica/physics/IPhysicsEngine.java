@@ -80,7 +80,7 @@ public interface IPhysicsEngine {
      * <li>{@code localPoint} is in the engine's local/model space (the same coordinate space as node rest positions).</li>
      * <li>{@code force} is applied as an instantaneous velocity delta with a Gaussian falloff around the nearest nodes
      *     (see {@code SoftbodyPhysicsEngine.applyImpulse} for the falloff constant).</li>
-     * <li>This caller contract is used for softbody coupling and inter-instance forces such as cloth interaction.</li>
+     * <li>This caller contract is used for softbody interactions between body components.</li>
      * </ul>
      *
      * @param localPoint the target position in local/model space

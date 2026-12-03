@@ -15,6 +15,9 @@ import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.uv.UVLayout;
+import com.frank1o3.franklylib.Mesh;
+import com.frank1o3.franklylib.MeshDeformer;
+import com.frank1o3.franklylib.Vec3;
 import com.frank1o3.franklylib.client.render.AttachmentPoint;
 import com.frank1o3.franklylib.client.render.FranklyAttachmentRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -27,14 +30,13 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
 /**
- * Attaches the player's configured body model (inner breasts and outer cloth
- * garment)
- * to the "body" attachment point, deformed each frame by that player's physics
- * engine(s).
+ * Attaches the player's configured body model to the "body" attachment point,
+ * deformed each frame by that player's physics engines.
  *
  * <p>
  * Geometry submission is delegated entirely to FranklyLib's
@@ -45,7 +47,6 @@ import net.minecraft.resources.Identifier;
 public final class BodyRenderLayer<S extends AvatarRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
 
     private static final Map<Identifier, IDeformableModel> MODEL_INSTANCE_CACHE = new ConcurrentHashMap<>();
-    private static final Map<Identifier, IDeformableModel> CLOTH_MODEL_INSTANCE_CACHE = new ConcurrentHashMap<>();
     private final RenderLayerParent<S, M> context;
 
     public BodyRenderLayer(RenderLayerParent<S, M> parent) {
@@ -56,7 +57,6 @@ public final class BodyRenderLayer<S extends AvatarRenderState, M extends Humano
     /** Invalidates resource-dependent model instances after a resource reload. */
     public static void clearModelCache() {
         MODEL_INSTANCE_CACHE.clear();
-        CLOTH_MODEL_INSTANCE_CACHE.clear();
     }
 
     private @Nullable RenderType resolveBodyRenderType(S state) {
@@ -98,40 +98,55 @@ public final class BodyRenderLayer<S extends AvatarRenderState, M extends Humano
         ClientBodyPhysics physics = ClientBodyPhysics.get(uuid);
         physics.ensureEngines(config);
 
-        UVLayout leftLayout = config.leftUvLayout();
-        UVLayout rightLayout = config.independentSides() ? config.rightUvLayout() : config.leftUvLayout();
+        BreastMaskTextures.ensureRegistered();
+        UVLayout breastLayout = UVLayout.DEFAULT_BREAST;
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
-        // Inner layer uses the same torso/skin texture render type without a
-        // solid-color multiplier, so the texture keeps its natural colors.
-        renderSide(poseStack, renderQueue, renderState, packedLight, model, leftLayout,
-                physics.leftEngine(), BodyAttachmentMath.forBreastSide(config, -1), renderType, 0xFFFFFFFF,
+        // Separate passes let users tune breast skin and nipple color independently.
+        RenderType breastRenderType = RenderTypes.entityTranslucent(BreastMaskTextures.SURFACE);
+        RenderType nippleRenderType = RenderTypes.entityTranslucent(BreastMaskTextures.DETAIL);
+        renderSide(poseStack, renderQueue, renderState, packedLight, model, breastLayout,
+                physics.leftEngine(), BodyAttachmentMath.forBreastSide(config, -1), breastRenderType,
+                config.innerColor(), nippleRenderType, config.nippleColor(), config.size(),
                 partialTick);
-        renderSide(poseStack, renderQueue, renderState, packedLight, model, rightLayout,
-                physics.rightEngine(), BodyAttachmentMath.forBreastSide(config, 1), renderType, 0xFFFFFFFF,
+        renderSide(poseStack, renderQueue, renderState, packedLight, model, breastLayout,
+                physics.rightEngine(), BodyAttachmentMath.forBreastSide(config, 1), breastRenderType,
+                config.innerColor(), nippleRenderType, config.nippleColor(), config.size(),
                 partialTick);
 
-        // Outer cloth layer (samples player torso texture region)
-        if (config.clothEnabled()) {
-            IDeformableModel clothModel = resolveClothModel(config.clothModelId());
-            if (clothModel != null && physics.clothEngine() != null) {
-                FranklyAttachmentRenderer.render(
-                        poseStack, renderQueue, renderState, getParentModel(),
-                        BodyAttachmentMath.forCloth(config),
-                        ModelMeshCache.get(clothModel, UVLayout.DEFAULT_TORSO),
-                        new BoundMeshDeformer(clothModel, physics.clothEngine()),
-                        renderType, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, partialTick);
-            }
-        }
     }
 
     private void renderSide(PoseStack poseStack, SubmitNodeCollector renderQueue, S renderState,
             int packedLight, IDeformableModel model, UVLayout layout, IPhysicsEngine engine,
-            AttachmentPoint attachment, RenderType renderType, int color, float partialTick) {
+            AttachmentPoint attachment, RenderType skinRenderType, int skinColor,
+            RenderType detailRenderType, int detailColor, float size, float partialTick) {
+        Mesh mesh = ModelMeshCache.get(model, layout);
+        MemoizingMeshDeformer deformer = new MemoizingMeshDeformer(
+                new BoundMeshDeformer(model, engine, size));
         FranklyAttachmentRenderer.render(
                 poseStack, renderQueue, renderState, getParentModel(), attachment,
-                ModelMeshCache.get(model, layout), new BoundMeshDeformer(model, engine),
-                renderType, packedLight, OverlayTexture.NO_OVERLAY, color, partialTick);
+                mesh, deformer, skinRenderType, packedLight, OverlayTexture.NO_OVERLAY, skinColor, partialTick);
+        FranklyAttachmentRenderer.render(
+                poseStack, renderQueue, renderState, getParentModel(), attachment,
+                mesh, deformer, detailRenderType, packedLight, OverlayTexture.NO_OVERLAY, detailColor, partialTick);
+    }
+
+    /** Reuses the exact same deformed vertex array for the paired tint passes. */
+    private static final class MemoizingMeshDeformer implements MeshDeformer {
+        private final MeshDeformer delegate;
+        private Vec3[] positions;
+
+        private MemoizingMeshDeformer(MeshDeformer delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Vec3[] deform(Mesh baseMesh, float partialTick) {
+            if (positions == null) {
+                positions = delegate.deform(baseMesh, partialTick);
+            }
+            return positions;
+        }
     }
 
     private IDeformableModel resolveModel(Identifier modelId) {
@@ -141,10 +156,4 @@ public final class BodyRenderLayer<S extends AvatarRenderState, M extends Humano
         });
     }
 
-    private IDeformableModel resolveClothModel(Identifier modelId) {
-        return CLOTH_MODEL_INSTANCE_CACHE.computeIfAbsent(modelId, id -> {
-            ModelFactory factory = AnatomicaRegistries.CLOTH_MODELS.get(id).get().value();
-            return factory != null ? factory.create() : null;
-        });
-    }
 }

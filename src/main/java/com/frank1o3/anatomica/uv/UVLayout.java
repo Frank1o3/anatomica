@@ -32,6 +32,9 @@ public class UVLayout {
             new UVQuad(20, 20, 28, 32)  // NORTH
     );
 
+    /** Raw 0..1 UVs for the standalone, tintable breast surface texture. */
+    public static final UVLayout DEFAULT_BREAST = new UVLayout();
+
     private final EnumMap<UVDirection, @Nullable UVQuad> quads = new EnumMap<>(UVDirection.class);
 
     public UVLayout(Map<UVDirection, @Nullable UVQuad> map) {

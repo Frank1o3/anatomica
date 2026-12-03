@@ -1,33 +1,42 @@
 package com.frank1o3.anatomica.client.gui.screen;
 
-import com.frank1o3.anatomica.client.gui.FaceUVPicker;
-import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import org.jetbrains.annotations.Nullable;
+
 import com.frank1o3.anatomica.client.config.AnatomicaConfig;
 import com.frank1o3.anatomica.client.config.BodyConfig;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
-import com.frank1o3.anatomica.model.ModelFactory;
+import com.frank1o3.anatomica.client.gui.FaceUVPicker;
+import com.frank1o3.anatomica.client.model.BreastVolumeScale;
+import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.uv.UVDirection;
 import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.anatomica.uv.UVQuad;
-import com.frank1o3.franklylib.client.gui.*;
+import com.frank1o3.franklylib.client.gui.BaseFranklyScreen;
+import com.frank1o3.franklylib.client.gui.FranklyButton;
+import com.frank1o3.franklylib.client.gui.FranklyCheckbox;
+import com.frank1o3.franklylib.client.gui.FranklyDropdown;
+import com.frank1o3.franklylib.client.gui.FranklyEntityPreviewWidget;
+import com.frank1o3.franklylib.client.gui.FranklySlider;
+import com.frank1o3.franklylib.client.gui.FranklyTabBar;
 import com.frank1o3.franklylib.client.gui.style.FranklyUiStyle;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
 
 public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private static final int PANEL_WIDTH = 360;
-    private static final int PANEL_HEIGHT = 276;
+    private static final int PANEL_HEIGHT = 300;
     private static final int PADDING = 12;
     private static final int ROW_HEIGHT = 22;
     private static final int SLIDER_WIDTH = PANEL_WIDTH - (PADDING * 2);
@@ -38,7 +47,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private enum Tab {
-        GENERAL, PHYSICS, MODEL, UV
+        GENERAL, PHYSICS, MODEL, APPEARANCE, UV
     }
 
     private enum Side {
@@ -79,9 +88,11 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         int x = panelX() + PADDING;
         int tabY = panelY() + 20;
 
+        List<Tab> tabs = new ArrayList<>(List.of(Tab.GENERAL, Tab.PHYSICS, Tab.MODEL, Tab.APPEARANCE, Tab.UV));
+
         addRenderableWidget(FranklyTabBar.<Tab>builder()
                 .bounds(x, tabY, SLIDER_WIDTH, 16)
-                .tabs(List.of(Tab.GENERAL, Tab.PHYSICS, Tab.MODEL, Tab.UV))
+                .tabs(tabs)
                 .labelMapper(tab -> Component.translatable("tab.anatomica." + tab.name().toLowerCase()))
                 .current(currentTab)
                 .onSelect(this::switchTab)
@@ -93,6 +104,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
             case GENERAL -> initGeneralTab(x, y);
             case PHYSICS -> initPhysicsTab(x, y);
             case MODEL -> initModelTab(x, y);
+            case APPEARANCE -> initAppearanceTab(x, y);
             case UV -> initUvTab(x, y);
         }
     }
@@ -223,44 +235,60 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .build());
         y += 26;
 
-        List<Identifier> clothModelIds = new ArrayList<>();
-        AnatomicaRegistries.CLOTH_MODELS.keySet().forEach(clothModelIds::add);
+        addDoneButton();
+    }
 
-        addRenderableWidget(FranklyDropdown.<Identifier>builder()
-                .bounds(x, y, SLIDER_WIDTH, 20)
-                .options(clothModelIds)
-                .current(working.clothModelId())
-                .labelMapper(this::clothModelDisplayName)
-                .onSelect(id -> {
-                    working.setClothModelId(id);
-                    pushToServer();
+    private void initAppearanceTab(int x, int y) {
+        int row = ROW_HEIGHT;
+        addRenderableWidget(colorChannelSlider("breast_color_red", x, y, SLIDER_WIDTH,
+                working.innerColor(), 16, false));
+        y += row;
+        addRenderableWidget(colorChannelSlider("breast_color_green", x, y, SLIDER_WIDTH,
+                working.innerColor(), 8, false));
+        y += row;
+        addRenderableWidget(colorChannelSlider("breast_color_blue", x, y, SLIDER_WIDTH,
+                working.innerColor(), 0, false));
+        y += row + 4;
+        addRenderableWidget(colorChannelSlider("nipple_color_red", x, y, SLIDER_WIDTH,
+                working.nippleColor(), 16, true));
+        y += row;
+        addRenderableWidget(colorChannelSlider("nipple_color_green", x, y, SLIDER_WIDTH,
+                working.nippleColor(), 8, true));
+        y += row;
+        addRenderableWidget(colorChannelSlider("nipple_color_blue", x, y, SLIDER_WIDTH,
+                working.nippleColor(), 0, true));
+        addDoneButton();
+    }
+
+    private FranklySlider colorChannelSlider(String key, int x, int y, int width,
+            int color, int shift, boolean nipple) {
+        return FranklySlider.builder()
+                .bounds(x, y, width, 20)
+                .range(0, 255)
+                .step(1)
+                .initialValue((color >>> shift) & 0xFF)
+                .label(Component.translatable("option.anatomica." + key))
+                .formatterString(v -> String.format("%03d", (int) Math.round(v)))
+                .onValueChanged(v -> {
+                    int channel = (int) Math.round((double) v);
+                    if (nipple) {
+                        working.setNippleColor(withRgbChannel(working.nippleColor(), shift, channel));
+                    } else {
+                        working.setInnerColor(withRgbChannel(working.innerColor(), shift, channel));
+                    }
                 })
+                .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
-                .build());
-        y += 26;
+                .build();
+    }
 
-        addRenderableWidget(FranklyCheckbox.builder()
-                .bounds(x, y, 14, 14)
-                .label(Component.translatable("option.anatomica.enable_cloth"))
-                .checked(working.clothEnabled())
-                .onToggle(value -> {
-                    working.setClothEnabled(value);
-                    pushToServer();
-                })
-                .style(CONTROL_STYLE)
-                .build());
-
-        addDoneButton();
+    private static int withRgbChannel(int color, int shift, int value) {
+        return (color & ~(0xFF << shift)) | ((value & 0xFF) << shift) | 0xFF000000;
     }
 
     private Component modelDisplayName(Identifier id) {
         ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
-        return factory != null ? factory.create().displayName() : Component.literal(id.getPath());
-    }
-
-    private Component clothModelDisplayName(Identifier id) {
-        ModelFactory factory = AnatomicaRegistries.CLOTH_MODELS.get(id).get().value();
         return factory != null ? factory.create().displayName() : Component.literal(id.getPath());
     }
 
@@ -412,7 +440,8 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .step(0.01)
                 .initialValue(working.petite())
                 .label(Component.translatable("option.anatomica.volume"))
-                .formatterString(v -> String.format("%.0f%%", v * 100.0))
+                .formatterString(
+                        v -> String.format("%.0f%%", BreastVolumeScale.depthScale((float) (double) v) * 100.0))
                 .onValueChanged(v -> working.setPetite((float) (double) v))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)

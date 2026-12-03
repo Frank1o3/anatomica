@@ -1,5 +1,7 @@
 package com.frank1o3.anatomica.client.physics;
 
+import com.frank1o3.anatomica.client.model.BreastVolumeScale;
+
 /**
  * Shared tuning values for the advanced scalar and SIMD soft-body solvers.
  *
@@ -65,11 +67,6 @@ public final class AdvancedSoftbodySolverConfig {
     public static final float PBD_DISTANCE_EPSILON = 1.0e-6f;
     public static final float PBD_DENOMINATOR_EPSILON = 1.0e-8f;
 
-    public static final float VOLUME_MIN_SCALE = 0.78f;
-    public static final float VOLUME_MAX_SCALE = 1.22f;
-    public static final float VOLUME_NEUTRAL_SETTING = 1.0f;
-    /** Maximum volume setting, where 10.0 represents 1000% in the UI. */
-    public static final float VOLUME_SETTING_MAX = 10.0f;
     public static final float VOLUME_ERROR_LIMIT = 0.25f;
     public static final float PRESSURE_BASE = 0.18f;
     public static final float PRESSURE_SCALE = 0.22f;
@@ -93,21 +90,8 @@ public final class AdvancedSoftbodySolverConfig {
     public static final float IMPULSE_FALLOFF = 40.0f;
     public static final float IMPULSE_CUTOFF = 0.01f;
 
-    /**
-     * Converts the UI setting (1.0 = 100%) into a bounded physical volume
-     * target. The UI may reach 10.0 (1000%), but the mesh remains within the
-     * solver's stable target range.
-     */
+    /** Maps the UI volume setting to the same depth scale shown by its label. */
     public static float volumeTargetScale(float setting) {
-        float value = Math.max(0.0f, Math.min(VOLUME_SETTING_MAX, setting));
-        if (value <= VOLUME_NEUTRAL_SETTING) {
-            return VOLUME_MIN_SCALE
-                    + (1.0f - VOLUME_MIN_SCALE)
-                            * (value / VOLUME_NEUTRAL_SETTING);
-        }
-        return 1.0f
-                + (VOLUME_MAX_SCALE - 1.0f)
-                        * ((value - VOLUME_NEUTRAL_SETTING)
-                                / (VOLUME_SETTING_MAX - VOLUME_NEUTRAL_SETTING));
+        return BreastVolumeScale.depthScale(setting);
     }
 }
