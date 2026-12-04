@@ -1,51 +1,43 @@
 # Anatomica
 
-Anatomica is a Fabric mod that adds configurable, physics-driven body attachments to player avatars. It's a hobby project inspired by Female Gender Mod, though it's a separate mod with its own architecture and isn't intended as a drop-in replacement.
-
-## Status
-
-Anatomica is in **stable beta**. Its core customization, rendering, physics, networking, and extension systems are implemented and usable in normal play. The remaining work is mostly polish and compatibility — especially a few texture-rotation edge cases — before a full release. Compatibility testing and feedback are especially valuable at this stage.
+Anatomica adds customizable body shapes and physics-driven mesh attachments to player models. Players can edit their appearance in game, including shape, texture mapping, and movement response. Settings are saved per player and synchronized in multiplayer.
 
 ## Features
 
-- Per-player body customization: enable/disable, size, offsets, spread, cleavage, model selection, and physics settings.
-- Physics that respond naturally to walking, jumping, falling, turning, and other poses.
-- A blocky deformable attachment that samples the player's skin texture.
-- Per-face skin UV selection with an in-game editor.
-- Renders correctly alongside armor and stays synced across multiplayer.
-- Other mods can add their own models and physics engines through code.
-- Built on [FranklyLib](https://github.com/Frank1o3/franklylib) for UI and rendering.
-
-## Installation
-
-1. Install **Fabric Loader** for the Minecraft version supported by the mod.
-2. Install **Fabric API**.
-3. Install [**FranklyLib**](https://github.com/Frank1o3/franklylib) — required. See its page for current install notes (it's a manual `.jar` download until its Modrinth listing is approved).
-4. Download the Anatomica `.jar` file and place it in your `mods` folder alongside the others.
+- Customize attachment size, position, shape, and texture mapping.
+- Choose from several built-in models and physics engines.
+- Adjust movement response, softness, damping, and armor rendering.
+- Preview changes on your player while editing.
+- Supports multiplayer synchronization and mod-added models or physics engines.
 
 ## Requirements
 
-- Minecraft `26.2`
-- Fabric Loader
+- Minecraft 26.3
+- Fabric Loader 0.20.1 or newer
 - Fabric API
 - Java 25 or newer
-- [FranklyLib](https://github.com/Frank1o3/franklylib)
+- [FranklyLib](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
 
-## Extending Anatomica
+## Installation
 
-Other mods can register their own body models and physics engines through Anatomica's registries — this is done through mod code rather than resource-pack JSON. See the [source repository](https://github.com/Frank1o3/anatomica) for details.
+Install Fabric Loader and Fabric API for Minecraft 26.3. Download the Anatomica and FranklyLib `.jar` files from Modrinth or GitHub Releases, then put both in the instance's `mods` folder.
 
-Anatomica's built-in physics engines are Java based. The block model is selected by default for a simple, Minecraft-style shape. The optional torso overlay has been removed, and regular player clothing continues to render through Minecraft's normal equipment layers.
+## Using Anatomica
 
-## FranklyLib
+Press **B** to open the customization screen. You can change the key in Minecraft's **Controls** menu.
 
-Anatomica uses FranklyLib for its UI and rendering support. Maintaining that library benefits Anatomica and other projects, so bug reports, testing feedback, and contributions to FranklyLib are welcome too.
+The screen has five sections:
+
+- **General:** enable the attachment and adjust its size, position, spread, and related options.
+- **Shape:** enable and adjust the body shape.
+- **Physics:** tune motion response and damping, or disable physics.
+- **Model:** choose a physics engine and attachment model.
+- **UV / Texture:** adjust the texture coordinates for each face; reset them if needed.
+
+Changes are saved to `config/anatomica/players/<player-uuid>.json`. Each player manages their own settings. In multiplayer, clients need Anatomica installed to use the customization screen; the server synchronizes player settings to other clients.
+
+See the [player guide](https://github.com/Frank1o3/anatomica/blob/main/docs/player-guide.md) for more detail. Mod developers can register additional models and physics engines through the [Anatomica source](https://github.com/Frank1o3/anatomica).
 
 ## License
 
-Anatomica is licensed under the [BSD 3-Clause License](https://github.com/Frank1o3/anatomica/blob/main/LICENSE), the same license used by FranklyLib.
-
-## Links
-
-- [Source code and issue tracker](https://github.com/Frank1o3/anatomica)
-- [FranklyLib](https://github.com/Frank1o3/franklylib)
+Anatomica is licensed under the [BSD 3-Clause License](https://github.com/Frank1o3/anatomica/blob/main/LICENSE).
