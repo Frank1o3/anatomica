@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.client.physics;
 
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ACTIVITY_BLEND;
+import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ACCELERATION_FILTER;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTIVE_ACTIVITY_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTIVE_BASELINE_MAX;
@@ -51,6 +52,7 @@ import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.VELOCITY_EPSILON;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.VERTICAL_BOUND_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.VERTICAL_MOTION_RESPONSE;
+import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.WALK_INERTIA_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.VERTICAL_RESPONSE_SIGN;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.YAW_RESPONSE_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.volumeTargetScale;
@@ -165,6 +167,9 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
     private Vec3 previousEntityPosition;
     private Vec3 previousEntityMotion = Vec3.ZERO;
     private float previousYaw;
+    private float previousWalkOffsetY;
+    private float previousWalkVelocityY;
+    private float filteredWalkAccelerationY;
     private float filteredAccelerationX;
     private float filteredAccelerationY;
     private float filteredAccelerationZ;
@@ -287,6 +292,9 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
         previousEntityPosition = null;
         previousEntityMotion = Vec3.ZERO;
         previousYaw = 0.0f;
+        previousWalkOffsetY = 0.0f;
+        previousWalkVelocityY = 0.0f;
+        filteredWalkAccelerationY = 0.0f;
         filteredAccelerationX = 0.0f;
         filteredAccelerationY = 0.0f;
         filteredAccelerationZ = 0.0f;
@@ -341,7 +349,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
          * snapshot. This is the "asynchronous" behavior we discussed:
          * independent observations, one synchronized physical commit.
          */
-        EntityState state = captureEntityState(frameDelta, entity);
+        EntityState state = captureEntityState(frameDelta, entity, config);
 
         /*
          * The central iteration count determines the timestep resolution.
@@ -466,10 +474,12 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
 
     private EntityState captureEntityState(
             float deltaTime,
-            LivingEntityLike entity) {
+            LivingEntityLike entity,
+            IBodyConfig config) {
         Vec3 currentPosition = entity.position();
         Vec3 motion = Vec3.ZERO;
         Vec3 acceleration = Vec3.ZERO;
+        boolean firstSample = !hasEntityHistory;
 
         if (!hasEntityHistory) {
             previousEntityPosition = currentPosition;
@@ -526,6 +536,27 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
         previousYaw = yaw;
         float yawRate = yawDelta * inverseDt;
 
+        float walkPhase = entity.walkAnimationPhase();
+        float walkSpeed = entity.walkAnimationSpeed();
+        float walkOffset = walkSpeed > 0.01f
+                ? Mth.cos(walkPhase * 0.6662f + Mth.PI) * 0.25f * walkSpeed
+                        * WALK_INERTIA_SCALE * config.motionResponse()
+                : 0.0f;
+        float walkAcceleration = 0.0f;
+        if (firstSample) {
+            previousWalkOffsetY = walkOffset;
+        } else {
+            float walkVelocity = (walkOffset - previousWalkOffsetY) * inverseDt;
+            walkAcceleration = (walkVelocity - previousWalkVelocityY) * inverseDt;
+            previousWalkOffsetY = walkOffset;
+            previousWalkVelocityY = walkVelocity;
+            filteredWalkAccelerationY = Mth.lerp(
+                    ACCELERATION_FILTER,
+                    filteredWalkAccelerationY,
+                    walkAcceleration);
+            walkAcceleration = filteredWalkAccelerationY;
+        }
+
         /*
          * Convert acceleration into the entity's local lateral/forward frame.
          */
@@ -552,8 +583,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
                 entity.isCrouching(),
                 entity.isSleeping(),
                 entity.attackSwingProgress(1.0f),
-                entity.walkAnimationPhase(),
-                entity.walkAnimationSpeed());
+                walkAcceleration);
     }
 
     /*
@@ -571,8 +601,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
             boolean crouching,
             boolean sleeping,
             float swingProgress,
-            float walkPhase,
-            float walkSpeed) {
+            float walkAccelerationY) {
     }
 
     /*
@@ -764,6 +793,12 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
                     * REACTIVITY_SCALE
                     * bounce
                     * VERTICAL_MOTION_RESPONSE
+                    * zFactor;
+            // Walking drives only the free nodes; the torso attachment layer stays pinned.
+            forceY[i] -= state.walkAccelerationY()
+                    * mass
+                    * REACTIVITY_SCALE
+                    * bounce
                     * zFactor;
             forceZ[i] += -acceleration.z()
                     * mass

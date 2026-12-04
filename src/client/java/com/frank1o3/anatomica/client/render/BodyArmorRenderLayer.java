@@ -101,6 +101,8 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
             int side, java.util.List<EquipmentClientInfo.Layer> layers, int dyedColor, boolean glint,
             float partialTick) {
         AttachmentPoint attachment = BodyAttachmentMath.forBreastSide(config, side);
+        // Keep the armor skin mapping aligned with the reference cuboids' side convention.
+        var uvLayout = side < 0 ? config.rightUvLayout() : config.leftUvLayout();
         var renderEngine = config.armorPhysicsEnabled() ? engine : null;
         for (EquipmentClientInfo.Layer layer : layers) {
             int color = colorForLayer(layer, dyedColor);
@@ -110,12 +112,12 @@ public final class BodyArmorRenderLayer<S extends AvatarRenderState, M extends H
             var renderType = RenderTypes
                     .armorCutoutNoCull(layer.getTextureLocation(EquipmentClientInfo.LayerType.HUMANOID));
             FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
-                    ModelMeshCache.get(model, side < 0 ? config.leftUvLayout() : config.rightUvLayout(), side),
+                    ModelMeshCache.get(model, uvLayout, side),
                     new BoundMeshDeformer(model, renderEngine, config.size()), renderType,
                     packedLight, OverlayTexture.NO_OVERLAY, ARGB.opaque(color), partialTick);
             if (glint) {
                 FranklyAttachmentRenderer.render(poseStack, renderQueue, state, getParentModel(), attachment,
-                        ModelMeshCache.get(model, side < 0 ? config.leftUvLayout() : config.rightUvLayout(), side),
+                        ModelMeshCache.get(model, uvLayout, side),
                         new BoundMeshDeformer(model, renderEngine, config.size()),
                         RenderTypes.trimmedArmorGlint(), packedLight, OverlayTexture.NO_OVERLAY, -1, partialTick);
             }

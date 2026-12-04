@@ -207,15 +207,31 @@ public final class BodyConfig implements IBodyConfig {
     public boolean migrateLegacyDefaultUvLayouts() {
         boolean changed = false;
         if (UVLayout.LEGACY_DEFAULT_LEFT.equals(leftUvLayout)
+                || UVLayout.PRE_UV_FIX_DEFAULT_LEFT.equals(leftUvLayout)
                 || UVLayout.PREVIOUS_DEFAULT_LEFT.equals(leftUvLayout)
                 || UVLayout.PREVIOUS_1_3_0_DEFAULT_LEFT.equals(leftUvLayout)) {
             leftUvLayout = UVLayout.DEFAULT_LEFT.copy();
             changed = true;
         }
         if (UVLayout.LEGACY_DEFAULT_RIGHT.equals(rightUvLayout)
+                || UVLayout.PRE_UV_FIX_DEFAULT_RIGHT.equals(rightUvLayout)
                 || UVLayout.PREVIOUS_DEFAULT_RIGHT.equals(rightUvLayout)
                 || UVLayout.PREVIOUS_1_3_0_DEFAULT_RIGHT.equals(rightUvLayout)) {
             rightUvLayout = UVLayout.DEFAULT_RIGHT.copy();
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** Firmer defaults for untouched profiles from before the motion tuning update. */
+    public boolean migrateLegacyDefaultPhysicsFeel() {
+        boolean changed = false;
+        if (Float.compare(softness, 0.35f) == 0) {
+            softness = AnatomicaConfig.SOFTNESS.defaultValue();
+            changed = true;
+        }
+        if (Float.compare(physicsDamping, 0.5f) == 0) {
+            physicsDamping = AnatomicaConfig.PHYSICS_DAMPING.defaultValue();
             changed = true;
         }
         return changed;
@@ -357,6 +373,7 @@ public final class BodyConfig implements IBodyConfig {
         config.setPhysicsDamping(tag.getFloatOr("physicsDamping", 0.5f));
         config.setSagStrength(tag.getFloatOr("sagStrength", 0.5f));
         config.setArmorPhysicsEnabled(tag.getBooleanOr("armorPhysicsEnabled", false));
+        config.migrateLegacyDefaultPhysicsFeel();
         return config;
     }
 
@@ -394,6 +411,7 @@ public final class BodyConfig implements IBodyConfig {
         config.setSoftness(data.softness());
         config.setMotionResponse(data.motionResponse());
         config.setPhysicsDamping(data.physicsDamping());
+        config.migrateLegacyDefaultPhysicsFeel();
         config.setSagStrength(data.sagStrength());
         Identifier physicsEngineId = Identifier.tryParse(data.physicsEngineId());
         if (physicsEngineId != null)

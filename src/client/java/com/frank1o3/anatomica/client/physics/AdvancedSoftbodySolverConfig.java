@@ -59,6 +59,7 @@ public final class AdvancedSoftbodySolverConfig {
     public static final float POSE_IMPULSE_SCALE = 0.15f;
     public static final float SWING_IMPULSE_SCALE = 0.5f;
     public static final float SWING_IMPULSE_DIVISOR = 1.0f;
+    public static final float WALK_INERTIA_SCALE = 0.18f;
     public static final float PASSENGER_FORCE_SCALE = 0.5f;
     public static final float SPECIAL_MOVEMENT_FORCE_SCALE = 0.4f;
 

@@ -118,7 +118,8 @@ public final class BodyShapeAttachment {
 
     private void renderBreast(IDeformableModel model, PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, IBodyConfig shape, IPhysicsEngine engine, int side, float partialTick) {
-        Mesh mesh = ModelMeshCache.get(model, side < 0 ? shape.leftUvLayout() : shape.rightUvLayout(), side);
+        // Reference cuboid LEFT is on negative X; Anatomica's physical LEFT is positive X.
+        Mesh mesh = ModelMeshCache.get(model, side < 0 ? shape.rightUvLayout() : shape.leftUvLayout(), side);
         Vec3[] positions = new BoundMeshDeformer(model, engine, shape.size()).deform(mesh, partialTick);
         AttachmentPoint point = BodyAttachmentMath.forBreastSide(shape, side);
         float sideSign = -Math.signum((float) side);

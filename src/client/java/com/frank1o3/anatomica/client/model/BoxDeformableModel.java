@@ -16,15 +16,19 @@ import java.util.List;
  * A blocky deformable surface with 5 exposed faces (20 vertices), each face tagged with
  * its {@link UVDirection} for per-face UV remapping.
  *
- * Each face uses the matching part of the vanilla torso skin UV layout, so the
+ * Each face uses the matching part of the vanilla torso skin UV layout, with
+ * direction-specific UV corners matching the reference cuboid renderers. The
  * attached geometry samples the player's own skin instead of a separate tint
- * texture. V is flipped on every face so the image's top edge stays at the
- * model's top edge when viewed from that face.
+ * texture.
  */
 public final class BoxDeformableModel implements IDeformableModel {
 
     private static final int INFLUENCES_PER_VERTEX = 3;
     private static final Identifier ID = Anatomica.id("box");
+    // TexturedQuad's vertex order: (u2,v1), (u1,v1), (u1,v2), (u2,v2).
+    private static final float[][] CUBOID_FACE_UVS = {
+            { 1f, 1f }, { 0f, 1f }, { 0f, 0f }, { 1f, 0f }
+    };
 
     private final ModelVertex[] vertices;
     private final int[] indices;
@@ -41,30 +45,26 @@ public final class BoxDeformableModel implements IDeformableModel {
         List<ModelVertex> vertexList = new ArrayList<>();
         List<Integer> indexList = new ArrayList<>();
 
-        // Helper to add a quad face (4 vertices + 6 indices)
-        // Vertices are added in order: bottom-left (0,0), bottom-right (1,0), top-right
-        // (1,1), top-left (0,1)
-        addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.NORTH, true, true);
+        // The ordered positions mirror the five visible faces emitted by the
+        // reference ModelBox constructors. The back (SOUTH) face stays open.
+        addFace(vertexList, indexList, nodeRest, new Vec3(hx, -hy, maxZ), new Vec3(-hx, -hy, maxZ),
+                new Vec3(-hx, hy, maxZ), new Vec3(hx, hy, maxZ), UVDirection.NORTH, CUBOID_FACE_UVS);
         addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(-hx, -hy, minZ),
-                new Vec3(-hx, hy, minZ), new Vec3(-hx, hy, maxZ), UVDirection.WEST, false, true); // Left
+                new Vec3(-hx, hy, minZ), new Vec3(-hx, hy, maxZ), UVDirection.WEST, CUBOID_FACE_UVS);
         addFace(vertexList, indexList, nodeRest, new Vec3(hx, -hy, minZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, hy, maxZ), new Vec3(hx, hy, minZ), UVDirection.EAST, false, true); // Right
-        addFace(vertexList, indexList, nodeRest, new Vec3(-hx, hy, minZ), new Vec3(hx, hy, minZ),
-                new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ), UVDirection.DOWN, false, true);
-        addFace(vertexList, indexList, nodeRest, new Vec3(-hx, -hy, maxZ), new Vec3(hx, -hy, maxZ),
-                new Vec3(hx, -hy, minZ), new Vec3(-hx, -hy, minZ), UVDirection.UP, true, true);
+                new Vec3(hx, hy, maxZ), new Vec3(hx, hy, minZ), UVDirection.EAST, CUBOID_FACE_UVS);
+        addFace(vertexList, indexList, nodeRest, new Vec3(hx, -hy, minZ), new Vec3(-hx, -hy, minZ),
+                new Vec3(-hx, -hy, maxZ), new Vec3(hx, -hy, maxZ), UVDirection.DOWN, CUBOID_FACE_UVS);
+        addFace(vertexList, indexList, nodeRest, new Vec3(hx, hy, maxZ), new Vec3(-hx, hy, maxZ),
+                new Vec3(-hx, hy, minZ), new Vec3(hx, hy, minZ), UVDirection.UP, CUBOID_FACE_UVS);
 
         vertices = vertexList.toArray(new ModelVertex[0]);
         indices = indexList.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private static void addFace(List<ModelVertex> vertexList, List<Integer> indexList, Vec3[] nodeRest,
-            Vec3 v0, Vec3 v1, Vec3 v2, Vec3 v3, UVDirection dir, boolean reverseWinding, boolean flipV) {
+            Vec3 v0, Vec3 v1, Vec3 v2, Vec3 v3, UVDirection dir, float[][] uvs) {
         int base = vertexList.size();
-        float[][] uvs = flipV
-                ? new float[][] { { 0f, 1f }, { 1f, 1f }, { 1f, 0f }, { 0f, 0f } }
-                : new float[][] { { 0f, 0f }, { 1f, 0f }, { 1f, 1f }, { 0f, 1f } };
         Vec3[] positions = { v0, v1, v2, v3 };
 
         for (int i = 0; i < 4; i++) {
@@ -72,14 +72,13 @@ public final class BoxDeformableModel implements IDeformableModel {
             vertexList.add(new ModelVertex(positions[i], uvs[i][0], uvs[i][1], dir, w.influences(), w.weights()));
         }
 
-        // Two outward-facing triangles. Front and top parameterizations run in
-        // the opposite direction and therefore need their winding reversed.
+        // These vertex orders wind outward, matching the source cuboid faces.
         indexList.add(base);
-        indexList.add(reverseWinding ? base + 2 : base + 1);
-        indexList.add(reverseWinding ? base + 1 : base + 2);
+        indexList.add(base + 1);
+        indexList.add(base + 2);
         indexList.add(base);
-        indexList.add(reverseWinding ? base + 3 : base + 2);
-        indexList.add(reverseWinding ? base + 2 : base + 3);
+        indexList.add(base + 2);
+        indexList.add(base + 3);
     }
 
     @Override
@@ -104,6 +103,6 @@ public final class BoxDeformableModel implements IDeformableModel {
 
     @Override
     public float renderScale() {
-        return 0.9f;
+        return 1.0f;
     }
 }

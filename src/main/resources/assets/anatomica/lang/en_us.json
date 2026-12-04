@@ -40,8 +40,5 @@
     "option.anatomica.face.up": "Top",
     "physics.anatomica.softbody": "Softbody Physics",
     "physics.anatomica.advanced_softbody": "Advanced Softbody Physics",
-    "model.anatomica.box": "Blocky Model",
-    "model.anatomica.tapered": "Tapered Model",
-    "model.anatomica.shallow": "Shallow Model",
-    "model.anatomica.compact": "Compact Model"
+    "model.anatomica.box": "FemaleGender Style"
 }

@@ -40,10 +40,11 @@ public final class SoftbodyGridLayout {
      * Half-extent of the grid along X (left/right) and Y (up/down), in model-local
      * units.
      */
-    public static final float HALF_WIDTH = 0.14f;
-    public static final float HALF_HEIGHT = 0.14f;
+    // Match FemaleGenderMod's 4 x 5 x 3 pixel default cuboid.
+    public static final float HALF_WIDTH = 0.125f;
+    public static final float HALF_HEIGHT = 0.15625f;
     /** Full depth of the grid along Z (back/front, back = fixed anchor layer). */
-    public static final float DEPTH = 0.18f;
+    public static final float DEPTH = 0.1875f;
     public static final float PHYSICS_DEPTH = 0.24f;
     
 

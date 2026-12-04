@@ -91,7 +91,6 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private Vec3 previousEntityPosition;
     private Vec3 previousMotion = Vec3.ZERO;
     /** Vertical gait offset applied to the chest-anchored node layer. */
-    private float walkBaseOffsetY;
     private boolean wasCrouching;
     private boolean wasSleeping;
 
@@ -146,7 +145,6 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         }
         previousEntityPosition = null;
         previousMotion = Vec3.ZERO;
-        walkBaseOffsetY = 0f;
         // Zeroing wasCrouching and wasSleeping is safe because on re-enable, if the
         // entity is already crouching/sleeping, (state != false) fires the initial pose
         // kick correctly; if transitions occurred while disabled, no spurious
@@ -209,15 +207,6 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private void applyDrivingForces(LivingEntityLike entity, IBodyConfig config, float deltaTime) {
         float bounceIntensity = config.bounceStrength() * 3.0f * config.motionResponse();
 
-        // The gait belongs to the attachment/base, not to every simulated node.
-        // Moving only the fixed chest layer lets the free layers lag behind and
-        // settle through the PBD constraints instead of bobbing in lockstep.
-        float walkPhase = entity.walkAnimationPhase();
-        float walkSpeed = entity.walkAnimationSpeed();
-        walkBaseOffsetY = walkSpeed > 0.01f
-                ? Mth.cos(walkPhase * 0.6662f + Mth.PI) * 0.5f * walkSpeed * 0.5f * IMPULSE_SCALE
-                        * config.motionResponse()
-                : 0f;
         updateAnchorPositions();
 
         Vec3 currentPosition = entity.position();
@@ -336,7 +325,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             }
             Vec3 rest = layout.restPositions()[i];
             posX[i] = rest.x();
-            posY[i] = rest.y() + walkBaseOffsetY;
+            posY[i] = rest.y();
             posZ[i] = rest.z();
             velX[i] = velY[i] = velZ[i] = 0f;
         }

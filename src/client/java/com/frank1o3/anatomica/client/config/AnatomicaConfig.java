@@ -36,9 +36,9 @@ public final class AnatomicaConfig {
         public static final BooleanConfigKey INDEPENDENT_SIDES = new BooleanConfigKey("independent_sides", true);
         public static final BooleanConfigKey PHYSICS_ENABLED = new BooleanConfigKey("physics_enabled", true);
         public static final FloatConfigKey BOUNCE_STRENGTH = new FloatConfigKey("bounce_strength", 0.25f, 0.0f, 1.0f);
-        public static final FloatConfigKey SOFTNESS = new FloatConfigKey("softness", 0.35f, 0.0f, 1.0f);
+        public static final FloatConfigKey SOFTNESS = new FloatConfigKey("softness", 0.2f, 0.0f, 1.0f);
         public static final FloatConfigKey MOTION_RESPONSE = new FloatConfigKey("motion_response", 1.0f, 0.0f, 2.0f);
-        public static final FloatConfigKey PHYSICS_DAMPING = new FloatConfigKey("physics_damping", 0.5f, 0.0f, 1.0f);
+        public static final FloatConfigKey PHYSICS_DAMPING = new FloatConfigKey("physics_damping", 0.7f, 0.0f, 1.0f);
         public static final FloatConfigKey SAG_STRENGTH = new FloatConfigKey("sag_strength", 0.5f, 0.0f, 1.0f);
         public static final IdentifierConfigKey PHYSICS_ENGINE_ID = new IdentifierConfigKey("physics_engine",
                         Anatomica.id("advanced_softbody"),
