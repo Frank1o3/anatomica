@@ -10,6 +10,7 @@ import com.frank1o3.anatomica.data.ServerEntityBodyData;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +19,7 @@ import net.minecraft.world.entity.Entity;
 public final class AnatomicaNetworking {
 
     /** Minimum time between accepted uploads from a single player. */
-    private static final long MIN_UPLOAD_INTERVAL_MS = 250;
+    private static final long MIN_UPLOAD_INTERVAL_NANOS = 250_000_000L;
     private static final Map<UUID, Long> LAST_UPLOAD_TIME = new ConcurrentHashMap<>();
 
     private AnatomicaNetworking() {
@@ -28,21 +29,24 @@ public final class AnatomicaNetworking {
         PayloadTypeRegistry.serverboundPlay().register(BodySyncUploadPacket.TYPE, BodySyncUploadPacket.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BodySyncPacket.TYPE, BodySyncPacket.CODEC);
 
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                removePlayerState(handler.player.getUUID()));
+
         ServerPlayNetworking.registerGlobalReceiver(BodySyncUploadPacket.TYPE, (payload, context) -> {
             ServerPlayer sender = context.player();
             UUID uuid = sender.getUUID();
-
-            if (isRateLimited(uuid)) {
-                Anatomica.LOGGER.debug(
-                        "[Anatomica] Dropped body sync upload from {}: rate limit ({}ms).",
-                        sender.getName().getString(), MIN_UPLOAD_INTERVAL_MS);
-                return;
-            }
 
             if (!isValid(payload.data())) {
                 Anatomica.LOGGER.warn(
                         "[Anatomica] Dropped body sync upload from {}: failed validation.",
                         sender.getName().getString());
+                return;
+            }
+
+            if (isRateLimited(uuid)) {
+                Anatomica.LOGGER.debug(
+                        "[Anatomica] Dropped body sync upload from {}: rate limit ({}ms).",
+                        sender.getName().getString(), MIN_UPLOAD_INTERVAL_NANOS / 1_000_000L);
                 return;
             }
 
@@ -71,9 +75,9 @@ public final class AnatomicaNetworking {
     }
 
     private static boolean isRateLimited(UUID uuid) {
-        long now = System.currentTimeMillis();
+        long now = System.nanoTime();
         Long last = LAST_UPLOAD_TIME.get(uuid);
-        if (last != null && (now - last) < MIN_UPLOAD_INTERVAL_MS) {
+        if (last != null && (now - last) < MIN_UPLOAD_INTERVAL_NANOS) {
             return true;
         }
         LAST_UPLOAD_TIME.put(uuid, now);
