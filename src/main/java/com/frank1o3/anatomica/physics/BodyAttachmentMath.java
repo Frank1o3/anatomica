@@ -11,7 +11,8 @@ import net.minecraft.util.Mth;
  */
 public final class BodyAttachmentMath {
 
-    public static final float SIDE_X_OFFSET = 0.10f;
+    /** Half the base breast width plus a two-thousandths-block rest gap. */
+    public static final float SIDE_X_OFFSET = 0.126f;
     public static final float BASE_Y_OFFSET = 0.20f;
     public static final float BASE_Z_OFFSET = -0.125f;
     public static final String BODY_TARGET_PART = "body";

@@ -19,11 +19,11 @@ public record BodySyncData(
         float offsetZ,
         UVLayout leftUvLayout, UVLayout rightUvLayout, float spread, float cleavage,
         boolean independentSides, boolean physicsEnabled, float bounceStrength, float softness,
-        String physicsEngineId, String modelId,
+        String physicsEngineId, String modelId, String bodyShapePresetId,
         // Legacy garment fields remain reserved in the sync record.
         String clothModelId, boolean clothEnabled,
         boolean showInArmor, boolean bodyShapeEnabled, float waist, float hips, float seatDepth,
-        float hipCurveStart, float motionResponse, float physicsDamping, float sagStrength,
+        float thighShape, float hipCurveStart, float motionResponse, float physicsDamping, float sagStrength,
         boolean armorPhysicsEnabled) {
 
     private static final int MAX_IDENTIFIER_LENGTH = 128;
@@ -54,11 +54,13 @@ public record BodySyncData(
         writeUnit(buffer, data.softness);
         buffer.writeUtf(data.physicsEngineId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.modelId, MAX_IDENTIFIER_LENGTH);
+        buffer.writeUtf(data.bodyShapePresetId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.clothModelId, MAX_IDENTIFIER_LENGTH);
         buffer.writeBoolean(data.bodyShapeEnabled);
         writeUnit(buffer, data.waist);
-        writeUnit(buffer, data.hips);
-        writeUnit(buffer, data.seatDepth);
+        writeShapeUnit(buffer, data.hips);
+        writeShapeUnit(buffer, data.seatDepth);
+        writeShapeUnit(buffer, data.thighShape);
         writeUnit(buffer, data.hipCurveStart);
         writeDoubleUnit(buffer, data.motionResponse);
         writeUnit(buffer, data.physicsDamping);
@@ -80,11 +82,13 @@ public record BodySyncData(
         float softness = readUnit(buffer);
         String physicsEngine = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String model = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
+        String bodyShapePreset = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String clothModel = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         boolean bodyShapeEnabled = buffer.readBoolean();
         float waist = readUnit(buffer);
-        float hips = readUnit(buffer);
-        float seatDepth = readUnit(buffer);
+        float hips = readShapeUnit(buffer);
+        float seatDepth = readShapeUnit(buffer);
+        float thighShape = readShapeUnit(buffer);
         float hipCurveStart = readUnit(buffer);
         float motionResponse = readDoubleUnit(buffer);
         float physicsDamping = readUnit(buffer);
@@ -92,8 +96,8 @@ public record BodySyncData(
         return new BodySyncData((flags & 1) != 0, (flags & (1 << 5)) != 0, size, petite, offsetX, offsetY, offsetZ,
                 left, right,
                 spread, cleavage, (flags & (1 << 1)) != 0, (flags & (1 << 2)) != 0, bounce, softness,
-                physicsEngine, model, clothModel, (flags & (1 << 4)) != 0,
-                (flags & (1 << 3)) != 0, bodyShapeEnabled, waist, hips, seatDepth,
+                physicsEngine, model, bodyShapePreset, clothModel, (flags & (1 << 4)) != 0,
+                (flags & (1 << 3)) != 0, bodyShapeEnabled, waist, hips, seatDepth, thighShape,
                 hipCurveStart, motionResponse, physicsDamping, sagStrength, (flags & (1 << 6)) != 0);
     }
 
@@ -104,8 +108,8 @@ public record BodySyncData(
         }
         return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout, rightUvLayout, spread, cleavage, independentSides, physicsEnabled,
-                bounceStrength, softness, physicsEngineId, modelId, clothModelId, clothEnabled,
-                showInArmor, bodyShapeEnabled, waist, hips, seatDepth,
+                bounceStrength, softness, physicsEngineId, modelId, bodyShapePresetId, clothModelId, clothEnabled,
+                showInArmor, bodyShapeEnabled, waist, hips, seatDepth, thighShape,
                 hipCurveStart, motionResponse, physicsDamping, sagStrength, armorPhysicsEnabled);
     }
 
@@ -115,6 +119,14 @@ public record BodySyncData(
 
     private static float readUnit(RegistryFriendlyByteBuf buffer) {
         return buffer.readUnsignedShort() / 65535.0F;
+    }
+
+    private static void writeShapeUnit(RegistryFriendlyByteBuf buffer, float value) {
+        buffer.writeShort(Math.round(Math.clamp(value, 0.0F, 2.2F) / 2.2F * 65535.0F));
+    }
+
+    private static float readShapeUnit(RegistryFriendlyByteBuf buffer) {
+        return buffer.readUnsignedShort() / 65535.0F * 2.2F;
     }
 
     private static void writeDoubleUnit(RegistryFriendlyByteBuf buffer, float value) {
@@ -192,6 +204,7 @@ public record BodySyncData(
         tag.putFloat("softness", softness);
         tag.putString("physicsEngineId", physicsEngineId);
         tag.putString("modelId", modelId);
+        tag.putString("bodyShapePresetId", bodyShapePresetId);
         tag.putString("clothModelId", clothModelId);
         tag.putBoolean("clothEnabled", clothEnabled);
         tag.putBoolean("showInArmor", showInArmor);
@@ -199,6 +212,7 @@ public record BodySyncData(
         tag.putFloat("waist", waist);
         tag.putFloat("hips", hips);
         tag.putFloat("seatDepth", seatDepth);
+        tag.putFloat("thighShape", thighShape);
         tag.putFloat("hipCurveStart", hipCurveStart);
         tag.putFloat("motionResponse", motionResponse);
         tag.putFloat("physicsDamping", physicsDamping);
@@ -218,11 +232,13 @@ public record BodySyncData(
                 tag.getFloatOr("bounceStrength", 0.5F), tag.getFloatOr("softness", 0.5F),
                 tag.getStringOr("physicsEngineId", "anatomica:softbody"),
                 tag.getStringOr("modelId", "anatomica:box"),
+                tag.getStringOr("bodyShapePresetId", "balanced"),
                 tag.getStringOr("clothModelId", "anatomica:cloth_basic"),
                 tag.getBooleanOr("clothEnabled", true),
                 tag.getBooleanOr("showInArmor", true),
                 tag.getBooleanOr("bodyShapeEnabled", true), tag.getFloatOr("waist", 0.0f),
                 tag.getFloatOr("hips", 0.0f), tag.getFloatOr("seatDepth", 0.0f),
+                tag.getFloatOr("thighShape", 0.0f),
                 tag.getFloatOr("hipCurveStart", 0.5f), tag.getFloatOr("motionResponse", 1.0f),
                 tag.getFloatOr("physicsDamping", 0.5f), tag.getFloatOr("sagStrength", 0.5f),
                 tag.getBooleanOr("armorPhysicsEnabled", false));

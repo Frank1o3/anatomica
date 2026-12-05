@@ -92,12 +92,16 @@ public interface IBodyConfig {
 
     boolean bodyShapeEnabled();
     void setBodyShapeEnabled(boolean value);
+    default BodyShapePreset bodyShapePreset() { return BodyShapePreset.BALANCED; }
+    default void setBodyShapePreset(BodyShapePreset value) { }
     float waist();
     void setWaist(float value);
     float hips();
     void setHips(float value);
     float seatDepth();
     void setSeatDepth(float value);
+    float thighShape();
+    void setThighShape(float value);
     float hipCurveStart();
     void setHipCurveStart(float value);
 

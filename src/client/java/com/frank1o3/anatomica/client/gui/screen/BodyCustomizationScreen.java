@@ -8,12 +8,14 @@ import org.jetbrains.annotations.Nullable;
 
 import com.frank1o3.anatomica.client.config.AnatomicaConfig;
 import com.frank1o3.anatomica.client.config.BodyConfig;
+import com.frank1o3.anatomica.client.config.ClientBodyConfigStorage;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.client.gui.FaceUVPicker;
 import com.frank1o3.anatomica.client.model.BreastVolumeScale;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.config.BodyShapePreset;
 import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.uv.UVDirection;
 import com.frank1o3.anatomica.uv.UVLayout;
@@ -35,9 +37,10 @@ import net.minecraft.resources.Identifier;
 
 public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
-    private static final int PANEL_WIDTH = 360;
+    private static final int PANEL_WIDTH = 500;
     private static final int PANEL_HEIGHT = 300;
     private static final int PADDING = 12;
+    private static final int NAV_WIDTH = 104;
     private static final int ROW_HEIGHT = 22;
     private static final int PREVIEW_GAP = 12;
     private static final int MAX_PREVIEW_WIDTH = 220;
@@ -48,7 +51,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private enum Tab {
-        GENERAL, SHAPE, PHYSICS, MODEL, UV
+        BUST, BODY, HIPS, BUTTOCKS, THIGHS, PHYSICS, MODEL, UV
     }
 
     private enum Side {
@@ -64,24 +67,29 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         }
     }
 
-    private Tab currentTab = Tab.GENERAL;
+    private Tab currentTab = Tab.BUST;
     private Side currentUvSide = Side.LEFT;
     private UVDirection currentUvFace = UVDirection.NORTH;
     private IBodyConfig working;
     private FaceUVPicker faceUvPicker;
 
     public BodyCustomizationScreen(@Nullable Screen parent) {
-        super(Component.translatable("screen.anatomica.body_customization"), parent, preferredPanelWidth(), PANEL_HEIGHT);
+        super(Component.empty(), parent, preferredPanelWidth(), PANEL_HEIGHT);
         setUiStyle(PANEL_STYLE);
     }
 
     private static int preferredPanelWidth() {
         int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-        return Math.min(PANEL_WIDTH, Math.max(280, screenWidth - 200));
+        return Math.min(PANEL_WIDTH, Math.max(320, screenWidth - 256));
+    }
+
+    @Override
+    protected int panelX() {
+        return Math.max(8, Math.min(24, (width - panelWidth) / 2));
     }
 
     private int contentWidth() {
-        return panelWidth - PADDING * 2;
+        return panelWidth - PADDING * 2 - NAV_WIDTH - 8;
     }
 
     @Override
@@ -91,30 +99,27 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         if (working == null) {
             Minecraft client = Minecraft.getInstance();
             working = client.player != null
-                    ? EntityBodyData.INSTANCE.get(client.player.getUUID()).copy()
+                    ? ClientBodyConfigStorage.load(client.player.getUUID())
+                            .<IBodyConfig>map(BodyConfig::copy)
+                            .orElseGet(() -> EntityBodyData.INSTANCE.get(client.player.getUUID()).copy())
                     : new BodyConfig();
         }
 
-        int x = panelX() + PADDING;
-        int tabY = panelY() + 20;
-
-        List<Tab> tabs = new ArrayList<>(List.of(Tab.GENERAL, Tab.SHAPE, Tab.PHYSICS, Tab.MODEL, Tab.UV));
-
-        addRenderableWidget(FranklyTabBar.<Tab>builder()
-                .bounds(x, tabY, contentWidth(), 16)
-                .tabs(tabs)
-                .labelMapper(tab -> Component.translatable("tab.anatomica." + tab.name().toLowerCase()))
-                .current(currentTab)
-                .onSelect(this::switchTab)
-                .style(CONTROL_STYLE)
-                .build());
+        int navX = panelX() + PADDING;
+        int navY = panelY() + 42;
+        addSectionNavigation(navX, navY);
+        int x = navX + NAV_WIDTH + 8;
+        int tabY = panelY() + 42;
 
         addPreviewWidget();
 
         int y = tabY + 22;
         switch (currentTab) {
-            case GENERAL -> initGeneralTab(x, y);
-            case SHAPE -> initShapeTab(x, y);
+            case BUST -> initBustTab(x, y);
+            case BODY -> initBodyTab(x, y);
+            case HIPS -> initHipsTab(x, y);
+            case BUTTOCKS -> initButtocksTab(x, y);
+            case THIGHS -> initThighsTab(x, y);
             case PHYSICS -> initPhysicsTab(x, y);
             case MODEL -> initModelTab(x, y);
             case UV -> initUvTab(x, y);
@@ -144,7 +149,19 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         rebuildWidgets();
     }
 
-    private void initGeneralTab(int x, int y) {
+    private void addSectionNavigation(int x, int y) {
+        for (Tab tab : Tab.values()) {
+            addRenderableWidget(FranklyButton.builder()
+                    .bounds(x, y, NAV_WIDTH, 20)
+                    .message(Component.translatable("tab.anatomica." + tab.name().toLowerCase()))
+                    .onPress(button -> switchTab(tab))
+                    .style(tab == currentTab ? ACCENT_STYLE : CONTROL_STYLE)
+                    .build());
+            y += 22;
+        }
+    }
+
+    private void initBustTab(int x, int y) {
         int sliderWidth = contentWidth();
 
         addRenderableWidget(FranklyCheckbox.builder()
@@ -239,7 +256,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addDoneButton();
     }
 
-    private void initShapeTab(int x, int y) {
+    private void initBodyTab(int x, int y) {
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
                 .label(Component.translatable("option.anatomica.body_shape_enabled"))
@@ -248,10 +265,37 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .style(CONTROL_STYLE)
                 .build());
         y += 24;
-        addRenderableWidget(shapeSlider("waist", x, y, working.waist(), working::setWaist)); y += ROW_HEIGHT;
-        addRenderableWidget(shapeSlider("hips", x, y, working.hips(), working::setHips)); y += ROW_HEIGHT;
+        addRenderableWidget(shapeSlider("waist", x, y, working.waist(), 1.0f, working::setWaist));
+        addDoneButton();
+    }
+
+    private void initHipsTab(int x, int y) {
+        addRenderableWidget(FranklyDropdown.<BodyShapePreset>builder()
+                .bounds(x, y, contentWidth(), 20)
+                .options(List.of(BodyShapePreset.values()))
+                .current(working.bodyShapePreset())
+                .labelMapper(preset -> Component.translatable(preset.translationKey()))
+                .onSelect(preset -> {
+                    previewChange(() -> working.setBodyShapePreset(preset));
+                    pushToServer();
+                    rebuildWidgets();
+                })
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build());
+        y += 26;
+        addRenderableWidget(shapeSlider("hips", x, y, working.hips(), working.bodyShapePreset().maxHips(), working::setHips)); y += ROW_HEIGHT;
         addRenderableWidget(hipCurveSlider(x, y)); y += ROW_HEIGHT;
-        addRenderableWidget(shapeSlider("seat_depth", x, y, working.seatDepth(), working::setSeatDepth));
+        addDoneButton();
+    }
+
+    private void initButtocksTab(int x, int y) {
+        addRenderableWidget(shapeSlider("seat_depth", x, y, working.seatDepth(), working.bodyShapePreset().maxSeatDepth(), working::setSeatDepth));
+        addDoneButton();
+    }
+
+    private void initThighsTab(int x, int y) {
+        addRenderableWidget(shapeSlider("thigh_shape", x, y, working.thighShape(), 2.2f, working::setThighShape));
         addDoneButton();
     }
 
@@ -293,16 +337,16 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addDoneButton();
     }
 
-    private FranklySlider shapeSlider(String key, int x, int y, float initial,
+    private FranklySlider shapeSlider(String key, int x, int y, float initial, float max,
             java.util.function.Consumer<Float> setter) {
         return FranklySlider.builder()
                 .bounds(x, y, contentWidth(), 20)
-                .range(0.0, 1.0)
+                .range(0.0, max)
                 .step(0.01)
                 .initialValue(initial)
                 .label(Component.translatable("option.anatomica." + key))
                 .formatterString(v -> String.format("%.0f%%", v * 100.0))
-                .onValueChanged(v -> setter.accept((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> setter.accept((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -317,7 +361,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.hipCurveStart())
                 .label(Component.translatable("option.anatomica.hip_curve_start"))
                 .formatterString(v -> String.format("%.1f px", 6.0 + v * 4.0))
-                .onValueChanged(v -> working.setHipCurveStart((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setHipCurveStart((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -333,7 +377,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(initial)
                 .label(Component.translatable("option.anatomica." + key))
                 .formatterString(v -> String.format("%.0f%%", v * 100.0))
-                .onValueChanged(v -> setter.accept((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> setter.accept((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -463,7 +507,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private void addDoneButton() {
         addRenderableWidget(FranklyButton.builder()
-                .bounds(panelX() + PADDING, panelY() + PANEL_HEIGHT - 24, contentWidth(), 20)
+                .bounds(panelX() + PADDING + NAV_WIDTH + 8, panelY() + PANEL_HEIGHT - 24, contentWidth(), 20)
                 .message(Component.translatable("gui.done"))
                 .onPress(btn -> onClose())
                 .style(ACCENT_STYLE)
@@ -479,7 +523,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.size())
                 .label(Component.translatable("option.anatomica.size"))
                 .formatterString(v -> String.format("%.0f%%", v * 100.0))
-                .onValueChanged(v -> working.setSize((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setSize((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -495,7 +539,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .label(Component.translatable("option.anatomica.volume"))
                 .formatterString(
                         v -> String.format("%.0f%%", BreastVolumeScale.depthScale((float) (double) v) * 100.0))
-                .onValueChanged(v -> working.setPetite((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setPetite((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -511,7 +555,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(initial)
                 .label(Component.translatable("option.anatomica." + key))
                 .formatterString(v -> String.format("%.2f", v))
-                .onValueChanged(v -> setter.accept((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> setter.accept((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -526,7 +570,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.spread())
                 .label(Component.translatable("option.anatomica.spread"))
                 .formatterString(v -> String.format("%.3f", v))
-                .onValueChanged(v -> working.setSpread((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setSpread((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -541,7 +585,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.cleavage())
                 .label(Component.translatable("option.anatomica.cleavage"))
                 .formatterString(v -> String.format("%.3f", v))
-                .onValueChanged(v -> working.setCleavage((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setCleavage((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -556,7 +600,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.bounceStrength())
                 .label(Component.translatable("option.anatomica.bounce_strength"))
                 .formatterString(v -> String.format("%.0f%%", v * 100.0))
-                .onValueChanged(v -> working.setBounceStrength((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setBounceStrength((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -571,7 +615,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.softness())
                 .label(Component.translatable("option.anatomica.softness"))
                 .formatterString(v -> String.format("%.0f%%", v * 100.0))
-                .onValueChanged(v -> working.setSoftness((float) (double) v))
+                .onValueChanged(v -> previewChange(() -> working.setSoftness((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -586,7 +630,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(initial)
                 .label(Component.literal(label))
                 .formatterString(v -> String.format("%d px", (int) Math.round(v)))
-                .onValueChanged(v -> setter.accept((int) Math.round(v)))
+                .onValueChanged(v -> previewChange(() -> setter.accept((int) Math.round(v))))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)
                 .animation(HOVER_ANIMATION)
@@ -595,6 +639,20 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
 
     private void pushToServer() {
         AnatomicaClientNetworking.sendLocalConfig(working);
+    }
+
+    private void previewChange(Runnable change) {
+        change.run();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null && working instanceof BodyConfig bodyConfig) {
+            EntityBodyData.INSTANCE.put(client.player.getUUID(), bodyConfig);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        pushToServer();
+        super.onClose();
     }
 
     @Override
@@ -606,6 +664,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 0x99131A31, 6);
         graphics.fill(panelX + 18, panelY + 15, panelX + 52, panelY + 17, 0xFFB98AFF);
         graphics.fill(panelX + 56, panelY + 15, panelX + 72, panelY + 17, 0xFF688EDC);
+        graphics.text(font, Component.literal("Anatomica"), panelX + 84, panelY + 11, 0xFFFFFFFF, false);
         Component tab = Component.translatable("tab.anatomica." + currentTab.name().toLowerCase());
         graphics.text(font, tab, panelX + panelWidth - 18 - font.width(tab), panelY + 11, 0xFF8EA7FF, false);
     }

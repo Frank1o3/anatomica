@@ -587,6 +587,17 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         }
     }
 
+    @Override
+    public void applyNodeImpulse(int index, Vec3 impulse) {
+        if (index < 0 || index >= posX.length || layout.fixed()[index]) {
+            return;
+        }
+        float inverseMass = nodeMass[index] > 0f ? 1.0f / nodeMass[index] : 1.0f;
+        velX[index] += impulse.x() * inverseMass;
+        velY[index] += impulse.y() * inverseMass;
+        velZ[index] += impulse.z() * inverseMass;
+    }
+
     private static float lerp(float from, float to, float t) {
         return from + (to - from) * t;
     }

@@ -838,7 +838,8 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
             }
             float zFactor = depthResponse(i);
             float mass = nodeMass[i];
-            forceX[i] += -angularResponse
+            // The torso rotates ahead of the simulated mass, so yaw inertia opposes its rotation.
+            forceX[i] += angularResponse
                     * mass
                     * zFactor;
         }
@@ -1460,6 +1461,16 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
             impulseY[i] += force.y() * weight;
             impulseZ[i] += force.z() * weight;
         }
+    }
+
+    @Override
+    public void applyNodeImpulse(int index, Vec3 impulse) {
+        if (index < 0 || index >= posX.length || layout.fixed()[index]) {
+            return;
+        }
+        impulseX[index] += impulse.x();
+        impulseY[index] += impulse.y();
+        impulseZ[index] += impulse.z();
     }
 
     /*

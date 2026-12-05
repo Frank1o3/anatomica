@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.client.config;
 
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.config.BodyShapePreset;
 import com.frank1o3.anatomica.networking.BodySyncData;
 import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.franklylib.config.ConfigEntry;
@@ -78,15 +79,20 @@ public final class BodyConfig implements IBodyConfig {
     private boolean armorPhysicsEnabled = AnatomicaConfig.ARMOR_PHYSICS_ENABLED.defaultValue();
     @ConfigEntry(id = "body_shape_enabled")
     private boolean bodyShapeEnabled = true;
+    @ConfigEntry(id = "body_shape_preset")
+    private String bodyShapePresetId = BodyShapePreset.BALANCED.id();
     @ConfigEntry
     @Range(min = 0.0, max = 1.0)
     private float waist = 0.0f;
     @ConfigEntry
-    @Range(min = 0.0, max = 1.0)
+    @Range(min = 0.0, max = 2.2)
     private float hips = 0.0f;
     @ConfigEntry(id = "seat_depth")
-    @Range(min = 0.0, max = 1.0)
+    @Range(min = 0.0, max = 2.2)
     private float seatDepth = 0.0f;
+    @ConfigEntry(id = "thigh_shape")
+    @Range(min = 0.0, max = 2.2)
+    private float thighShape = 0.0f;
     @ConfigEntry(id = "hip_curve_start")
     @Range(min = 0.0, max = 1.0)
     private float hipCurveStart = 0.5f;
@@ -119,9 +125,11 @@ public final class BodyConfig implements IBodyConfig {
         showInArmor = other.showInArmor;
         armorPhysicsEnabled = other.armorPhysicsEnabled;
         bodyShapeEnabled = other.bodyShapeEnabled;
+        bodyShapePresetId = other.bodyShapePresetId;
         waist = other.waist;
         hips = other.hips;
         seatDepth = other.seatDepth;
+        thighShape = other.thighShape;
         hipCurveStart = other.hipCurveStart;
     }
 
@@ -237,6 +245,20 @@ public final class BodyConfig implements IBodyConfig {
         return changed;
     }
 
+    /** Moves untouched placement defaults to the near-touching, zero-cleavage layout. */
+    public boolean migrateLegacyBreastPlacement() {
+        boolean changed = false;
+        if (Math.abs(spread - 0.03f) < 0.00001f) {
+            spread = AnatomicaConfig.SPREAD.defaultValue();
+            changed = true;
+        }
+        if (Math.abs(cleavage - 0.06f) < 0.00001f) {
+            cleavage = AnatomicaConfig.CLEAVAGE.defaultValue();
+            changed = true;
+        }
+        return changed;
+    }
+
     public float spread() {
         return spread;
     }
@@ -320,17 +342,43 @@ public final class BodyConfig implements IBodyConfig {
 
     public boolean bodyShapeEnabled() { return bodyShapeEnabled; }
     public void setBodyShapeEnabled(boolean value) { bodyShapeEnabled = value; }
+    public BodyShapePreset bodyShapePreset() { return BodyShapePreset.fromId(bodyShapePresetId); }
+    public void setBodyShapePreset(BodyShapePreset value) {
+        BodyShapePreset preset = value == null ? BodyShapePreset.BALANCED : value;
+        bodyShapePresetId = preset.id();
+        hips = Math.min(hips, preset.maxHips());
+        seatDepth = Math.min(seatDepth, preset.maxSeatDepth());
+        hipCurveStart = preset.defaultHipCurveStart();
+    }
+    public boolean normalizeBodyShapePreset() {
+        BodyShapePreset preset = bodyShapePreset();
+        boolean changed = !preset.id().equals(bodyShapePresetId);
+        bodyShapePresetId = preset.id();
+        float clampedHips = Math.clamp(hips, 0.0f, preset.maxHips());
+        float clampedSeat = Math.clamp(seatDepth, 0.0f, preset.maxSeatDepth());
+        changed |= Float.compare(hips, clampedHips) != 0;
+        changed |= Float.compare(seatDepth, clampedSeat) != 0;
+        hips = clampedHips;
+        seatDepth = clampedSeat;
+        return changed;
+    }
     public float waist() { return waist; }
     public void setWaist(float value) { waist = clampShape(value); }
     public float hips() { return hips; }
-    public void setHips(float value) { hips = clampShape(value); }
+    public void setHips(float value) { hips = clampShape(value, 2.2f); }
     public float seatDepth() { return seatDepth; }
-    public void setSeatDepth(float value) { seatDepth = clampShape(value); }
+    public void setSeatDepth(float value) { seatDepth = clampShape(value, 2.2f); }
+    public float thighShape() { return thighShape; }
+    public void setThighShape(float value) { thighShape = clampShape(value, 2.2f); }
     public float hipCurveStart() { return hipCurveStart; }
     public void setHipCurveStart(float value) { hipCurveStart = clampShape(value); }
 
     private static float clampShape(float value) {
-        return Float.isFinite(value) ? Math.clamp(value, 0.0f, 1.0f) : 0.0f;
+        return clampShape(value, 1.0f);
+    }
+
+    private static float clampShape(float value, float max) {
+        return Float.isFinite(value) ? Math.clamp(value, 0.0f, max) : 0.0f;
     }
 
     // -------------------------------------------------------------------
@@ -346,9 +394,11 @@ public final class BodyConfig implements IBodyConfig {
             entry.writeInto(tag, this);
         }
         tag.putBoolean("bodyShapeEnabled", bodyShapeEnabled);
+        tag.putString("bodyShapePreset", bodyShapePresetId);
         tag.putFloat("waist", waist);
         tag.putFloat("hips", hips);
         tag.putFloat("seatDepth", seatDepth);
+        tag.putFloat("thighShape", thighShape);
         tag.putFloat("hipCurveStart", hipCurveStart);
         tag.putFloat("motionResponse", motionResponse);
         tag.putFloat("physicsDamping", physicsDamping);
@@ -364,10 +414,14 @@ public final class BodyConfig implements IBodyConfig {
             entry.readInto(tag, config);
         }
         config.migrateLegacyDefaultUvLayouts();
+        config.migrateLegacyBreastPlacement();
         config.setBodyShapeEnabled(tag.getBooleanOr("bodyShapeEnabled", true));
+        config.bodyShapePresetId = tag.getStringOr("bodyShapePreset", BodyShapePreset.BALANCED.id());
         config.setWaist(tag.getFloatOr("waist", 0.0f));
         config.setHips(tag.getFloatOr("hips", 0.0f));
         config.setSeatDepth(tag.getFloatOr("seatDepth", 0.0f));
+        config.setThighShape(tag.getFloatOr("thighShape", 0.0f));
+        config.normalizeBodyShapePreset();
         config.setHipCurveStart(tag.getFloatOr("hipCurveStart", 0.5f));
         config.setMotionResponse(tag.getFloatOr("motionResponse", 1.0f));
         config.setPhysicsDamping(tag.getFloatOr("physicsDamping", 0.5f));
@@ -385,9 +439,9 @@ public final class BodyConfig implements IBodyConfig {
     public BodySyncData toSyncData() {
         return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout.copy(), rightUvLayout.copy(), spread, cleavage, independentSides, physicsEnabled,
-                bounceStrength, softness, physicsEngineId.toString(), modelId.toString(),
+                bounceStrength, softness, physicsEngineId.toString(), modelId.toString(), bodyShapePresetId,
                 "anatomica:cloth_basic", false, showInArmor, bodyShapeEnabled, waist, hips, seatDepth,
-                hipCurveStart, motionResponse, physicsDamping, sagStrength, armorPhysicsEnabled);
+                thighShape, hipCurveStart, motionResponse, physicsDamping, sagStrength, armorPhysicsEnabled);
     }
 
     /** Builds a validated client config from data received from the server. */
@@ -405,6 +459,7 @@ public final class BodyConfig implements IBodyConfig {
         config.migrateLegacyDefaultUvLayouts();
         config.setSpread(data.spread());
         config.setCleavage(data.cleavage());
+        config.migrateLegacyBreastPlacement();
         config.setIndependentSides(data.independentSides());
         config.setPhysicsEnabled(data.physicsEnabled());
         config.setBounceStrength(data.bounceStrength());
@@ -422,10 +477,13 @@ public final class BodyConfig implements IBodyConfig {
         config.setShowInArmor(data.showInArmor());
         config.setArmorPhysicsEnabled(data.armorPhysicsEnabled());
         config.setBodyShapeEnabled(data.bodyShapeEnabled());
+        config.bodyShapePresetId = data.bodyShapePresetId();
         config.setWaist(data.waist());
         config.setHips(data.hips());
         config.setSeatDepth(data.seatDepth());
+        config.setThighShape(data.thighShape());
         config.setHipCurveStart(data.hipCurveStart());
+        config.normalizeBodyShapePreset();
         return config;
     }
 }

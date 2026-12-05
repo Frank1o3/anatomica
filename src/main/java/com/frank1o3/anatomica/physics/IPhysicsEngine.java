@@ -87,4 +87,13 @@ public interface IPhysicsEngine {
      * @param force the force vector to apply as an instantaneous velocity delta
      */
     void applyImpulse(Vec3 localPoint, Vec3 force);
+
+    /**
+     * Applies an impulse directly to a node. Physics engines with per-node
+     * impulse buffers should override this; the default preserves compatibility
+     * with engines that only expose point-based impulses.
+     */
+    default void applyNodeImpulse(int index, Vec3 impulse) {
+        applyImpulse(nodeRestPosition(index), impulse);
+    }
 }

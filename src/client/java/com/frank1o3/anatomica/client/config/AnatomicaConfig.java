@@ -27,8 +27,8 @@ public final class AnatomicaConfig {
         public static final FloatConfigKey OFFSET_X = new FloatConfigKey("offset_x", 0.0f, -0.5f, 0.5f);
         public static final FloatConfigKey OFFSET_Y = new FloatConfigKey("offset_y", 0.0f, -0.5f, 0.5f);
         public static final FloatConfigKey OFFSET_Z = new FloatConfigKey("offset_z", 0.0f, -0.5f, 0.5f);
-        public static final FloatConfigKey SPREAD = new FloatConfigKey("spread", 0.03f, 0.0f, 0.1f);
-        public static final FloatConfigKey CLEAVAGE = new FloatConfigKey("cleavage", 0.06f, 0.0f, 0.1f);
+        public static final FloatConfigKey SPREAD = new FloatConfigKey("spread", 0.0f, 0.0f, 0.1f);
+        public static final FloatConfigKey CLEAVAGE = new FloatConfigKey("cleavage", 0.0f, 0.0f, 0.1f);
         public static final UVLayoutConfigKey LEFT_UV_LAYOUT = new UVLayoutConfigKey("left_uv_layout",
                         UVLayout.DEFAULT_LEFT);
         public static final UVLayoutConfigKey RIGHT_UV_LAYOUT = new UVLayoutConfigKey("right_uv_layout",

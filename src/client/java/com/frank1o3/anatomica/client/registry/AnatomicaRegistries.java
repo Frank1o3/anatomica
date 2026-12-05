@@ -3,6 +3,7 @@ package com.frank1o3.anatomica.client.registry;
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
+import com.frank1o3.anatomica.client.model.CurvedDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.model.ModelFactory;
@@ -64,5 +65,9 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
+        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("rounded"),
+                () -> new CurvedDeformableModel("rounded", "model.anatomica.rounded", 0.1875f));
+        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("fuller"),
+                () -> new CurvedDeformableModel("fuller", "model.anatomica.fuller", 0.235f));
     }
 }

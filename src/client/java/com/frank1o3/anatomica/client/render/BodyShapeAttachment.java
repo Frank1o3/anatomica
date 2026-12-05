@@ -48,12 +48,24 @@ public final class BodyShapeAttachment {
         return attachment;
     }
 
-    public static void attachArmor(HumanoidModel<?> model, AvatarRenderState state) {
+    public static void attachArmor(HumanoidModel<?> model, AvatarRenderState state, boolean chestSlot) {
+        detach(model.body);
+        detach(model.rightLeg);
+        detach(model.leftLeg);
+        if (model instanceof PlayerModel playerModel) {
+            detach(playerModel.jacket);
+            detach(playerModel.rightPants);
+            detach(playerModel.leftPants);
+        }
+
+        if (!chestSlot) return;
         BodyShapeAttachment attachment = new BodyShapeAttachment(true);
         ((IAnatomicaModelPart) (Object) model.body).anatomica$attach(attachment, BODY);
-        ((IAnatomicaModelPart) (Object) model.rightLeg).anatomica$attach(attachment, RIGHT_LEG);
-        ((IAnatomicaModelPart) (Object) model.leftLeg).anatomica$attach(attachment, LEFT_LEG);
         attachment.update(state);
+    }
+
+    private static void detach(net.minecraft.client.model.geom.ModelPart part) {
+        ((IAnatomicaModelPart) (Object) part).anatomica$attach(null, NONE);
     }
 
     public void update(AvatarRenderState state) {
@@ -74,9 +86,17 @@ public final class BodyShapeAttachment {
         boolean torso = role == BODY || role == JACKET;
         boolean leg = role == RIGHT_LEG || role == LEFT_LEG || role == RIGHT_PANTS || role == LEFT_PANTS;
         if (!torso && !leg) return false;
+        if (armorModel && role == BODY) {
+            vanilla.run();
+            if (shape.breastsEnabled() && shape.showInArmor() && currentState != null
+                    && !currentState.chestEquipment.isEmpty()) {
+                renderBreasts(pose, consumer, light, overlay, color, shape);
+            }
+            return true;
+        }
         boolean enabled = shape.bodyShapeEnabled();
         boolean deformTorso = enabled && (shape.waist() > 0 || shape.hips() > 0 || shape.seatDepth() > 0);
-        boolean deformLegs = enabled && shape.hips() > 0;
+        boolean deformLegs = enabled && (shape.hips() > 0 || shape.thighShape() > 0);
         if (role == BODY && deformTorso) {
             MeshEmitter emitter = new MeshEmitter(pose, consumer, light, overlay, color, 16, 0, shape, armorModel ? 32 : 64);
             emitter.emitTorso();
@@ -93,7 +113,8 @@ public final class BodyShapeAttachment {
         } else {
             return false;
         }
-        if (!armorModel && role == BODY && shape.breastsEnabled() && currentState != null && currentState.chestEquipment.isEmpty()) {
+        if (!armorModel && role == BODY && shape.breastsEnabled() && currentState != null
+                && (currentState.chestEquipment.isEmpty() || shape.showInArmor())) {
             renderBreasts(pose, consumer, light, overlay, color, shape);
         }
         return true;
@@ -103,7 +124,8 @@ public final class BodyShapeAttachment {
 
     private void renderBreasts(PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, IBodyConfig shape) {
-        if (uuid == null) return;
+        if (uuid == null || currentState == null) return;
+        if (armorModel != !currentState.chestEquipment.isEmpty()) return;
         IDeformableModel model = MODELS.computeIfAbsent(shape.modelId(), id -> {
             ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
             return factory.create();
@@ -119,9 +141,14 @@ public final class BodyShapeAttachment {
     private void renderBreast(IDeformableModel model, PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, IBodyConfig shape, IPhysicsEngine engine, int side, float partialTick) {
         // Reference cuboid LEFT is on negative X; Anatomica's physical LEFT is positive X.
-        Mesh mesh = ModelMeshCache.get(model, side < 0 ? shape.rightUvLayout() : shape.leftUvLayout(), side);
-        Vec3[] positions = new BoundMeshDeformer(model, engine, shape.size()).deform(mesh, partialTick);
+        Mesh mesh = armorModel
+                ? ModelMeshCache.getArmor(model, side)
+                : ModelMeshCache.get(model, side < 0 ? shape.rightUvLayout() : shape.leftUvLayout(), side);
+        boolean wearingChestArmor = currentState != null && !currentState.chestEquipment.isEmpty();
+        IPhysicsEngine renderEngine = wearingChestArmor && !shape.armorPhysicsEnabled() ? null : engine;
+        Vec3[] positions = new BoundMeshDeformer(model, renderEngine, shape.size()).deform(mesh, partialTick);
         AttachmentPoint point = BodyAttachmentMath.forBreastSide(shape, side);
+        float armorSurfaceOffset = armorModel ? 0.015f : 0.0f;
         float sideSign = -Math.signum((float) side);
         float radians = point.localRotationEuler().y();
         float sin = (float) Math.sin(radians), cos = (float) Math.cos(radians);
@@ -131,7 +158,8 @@ public final class BodyShapeAttachment {
             float widthRatio = torsoWidthRatio(yPixels, shape);
             float centerX = shape.offsetX() + sideSign * (BodyAttachmentMath.SIDE_X_OFFSET + shape.spread()) * widthRatio;
             positions[i] = new Vec3(centerX + (p.x()*cos + p.z()*sin) * widthRatio,
-                    point.localOffset().y() + p.y(), point.localOffset().z() - p.x()*sin + p.z()*cos);
+                    point.localOffset().y() + p.y(),
+                    point.localOffset().z() - p.x()*sin + p.z()*cos - armorSurfaceOffset);
         }
         new CustomGeometryRenderCommand(mesh, positions, light, overlay, color).render(pose, consumer);
     }
@@ -180,6 +208,7 @@ public final class BodyShapeAttachment {
                         20, vOrigin + 4 + y0, 20, vOrigin + 4 + y1, 16, vOrigin + 4 + y1, 16, vOrigin + 4 + y0, -1,0,0);
             }
             cap(0, true);
+            cap(12, false);
         }
 
         private float halfWidth(float y) {
@@ -192,7 +221,9 @@ public final class BodyShapeAttachment {
 
         private float backDepth(float y) {
             float t = clamp((y - 7.0f) / 5.0f);
-            return 2.0f + shape.seatDepth() * 0.8f * t*t*(3-2*t);
+            float pelvis = t*t*(3-2*t);
+            return 2.0f + (shape.seatDepth() * 0.8f
+                    + (shape.hips() + shape.thighShape()) * 0.25f) * pelvis;
         }
 
         void emitLeg(boolean leftSkin) {
@@ -226,7 +257,7 @@ public final class BodyShapeAttachment {
 
         private float thighFlare(float y) {
             float t=clamp(y/7.0f);
-            return shape.hips()*(1-t*t*(3-2*t))*0.8f;
+            return (shape.hips() + shape.thighShape()) * (1-t*t*(3-2*t))*0.8f;
         }
 
         private float legBackDepth(float y) {
@@ -234,7 +265,8 @@ public final class BodyShapeAttachment {
             float upperLeg = 1-t*t*(3-2*t);
             // Carry the rear/seat contour through the back of the upper legs so
             // it meets the shaped torso instead of stopping at the waist seam.
-            return 2.0f + upperLeg * (shape.seatDepth() * 0.8f + shape.hips() * 0.25f);
+            return 2.0f + upperLeg * (shape.seatDepth() * 0.8f
+                    + (shape.hips() + shape.thighShape()) * 0.25f);
         }
 
         private void cap(float y, boolean top) {

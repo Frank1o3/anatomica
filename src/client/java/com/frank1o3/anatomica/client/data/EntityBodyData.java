@@ -1,7 +1,6 @@
 package com.frank1o3.anatomica.client.data;
 
 import com.frank1o3.anatomica.client.config.BodyConfig;
-import com.frank1o3.anatomica.client.config.ClientBodyConfigStorage;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -20,7 +19,7 @@ public final class EntityBodyData {
 
     private static final LoadingCache<UUID, BodyConfig> CACHE = CacheBuilder.newBuilder()
             .expireAfterAccess(EXPIRE_AFTER_ACCESS)
-            .build(CacheLoader.from(uuid -> ClientBodyConfigStorage.load(uuid).orElseGet(BodyConfig::new)));
+            .build(CacheLoader.from(uuid -> new BodyConfig()));
 
     private EntityBodyData() {
     }
@@ -30,7 +29,7 @@ public final class EntityBodyData {
     }
 
     public boolean has(UUID uuid) {
-        return CACHE.asMap().containsKey(uuid) || ClientBodyConfigStorage.hasConfig(uuid);
+        return CACHE.asMap().containsKey(uuid);
     }
 
     public void put(UUID uuid, BodyConfig config) {

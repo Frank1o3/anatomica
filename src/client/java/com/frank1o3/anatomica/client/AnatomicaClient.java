@@ -7,7 +7,6 @@ import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.client.gui.screen.BodyCustomizationScreen;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
-import com.frank1o3.anatomica.client.render.BodyArmorRenderLayer;
 import com.frank1o3.anatomica.client.render.BodyPhysicsTicker;
 import com.frank1o3.anatomica.client.render.ClientBodyPhysics;
 import com.frank1o3.anatomica.client.render.ModelMeshCache;
@@ -48,7 +47,6 @@ public class AnatomicaClient implements ClientModInitializer {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 Anatomica.id("clear_model_caches"),
                 (ResourceManagerReloadListener) manager -> {
-                    BodyArmorRenderLayer.clearModelCache();
                     ModelMeshCache.clear();
                 });
     }

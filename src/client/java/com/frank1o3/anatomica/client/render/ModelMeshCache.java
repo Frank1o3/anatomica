@@ -13,9 +13,26 @@ import com.frank1o3.franklylib.MeshVertex;
 
 public final class ModelMeshCache {
 
-    private static final float TEXTURE_SIZE = 64.0f;
+    private static final float TEXTURE_WIDTH = 64.0f;
+    private static final float SKIN_TEXTURE_HEIGHT = 64.0f;
+    private static final float ARMOR_TEXTURE_HEIGHT = 32.0f;
 
-    private record Key(IDeformableModel model, UVLayout layout) {
+    private static final UVLayout ARMOR_LEFT = new UVLayout(
+            new UVQuad(24, 21, 28, 26), // EAST
+            new UVQuad(16, 21, 20, 26), // WEST
+            new UVQuad(20, 17, 24, 21), // DOWN
+            new UVQuad(20, 25, 24, 27), // UP
+            new UVQuad(20, 21, 24, 26)  // NORTH / front
+    );
+    private static final UVLayout ARMOR_RIGHT = new UVLayout(
+            new UVQuad(28, 21, 32, 26), // EAST
+            new UVQuad(20, 21, 24, 26), // WEST
+            new UVQuad(24, 17, 28, 21), // DOWN
+            new UVQuad(24, 25, 28, 27), // UP
+            new UVQuad(24, 21, 28, 26)  // NORTH / front
+    );
+
+    private record Key(IDeformableModel model, UVLayout layout, float textureHeight) {
     }
 
     private static final Map<Key, Mesh> CACHE = new ConcurrentHashMap<>();
@@ -29,7 +46,15 @@ public final class ModelMeshCache {
 
     /** Builds a mesh using the selected side's UV layout and cuboid face orientation. */
     public static Mesh get(IDeformableModel model, UVLayout layout, int breastSide) {
-        return CACHE.computeIfAbsent(new Key(model, layout), key -> build(key.model(), key.layout()));
+        return CACHE.computeIfAbsent(new Key(model, layout, SKIN_TEXTURE_HEIGHT),
+                key -> build(key.model(), key.layout(), key.textureHeight()));
+    }
+
+    /** Builds a breast UV mesh for its half of the standard 64x32 armor chest atlas. */
+    public static Mesh getArmor(IDeformableModel model, int breastSide) {
+        UVLayout armorLayout = breastSide < 0 ? ARMOR_LEFT : ARMOR_RIGHT;
+        return CACHE.computeIfAbsent(new Key(model, armorLayout, ARMOR_TEXTURE_HEIGHT),
+                key -> build(key.model(), key.layout(), key.textureHeight()));
     }
 
     /** Invalidates meshes after client resources have reloaded. */
@@ -37,7 +62,7 @@ public final class ModelMeshCache {
         CACHE.clear();
     }
 
-    private static Mesh build(IDeformableModel model, UVLayout layout) {
+    private static Mesh build(IDeformableModel model, UVLayout layout, float textureHeight) {
         ModelVertex[] source = model.baseVertices();
         MeshVertex[] meshVertices = new MeshVertex[source.length];
         for (int i = 0; i < source.length; i++) {
@@ -48,8 +73,8 @@ public final class ModelMeshCache {
             if (quad != null) {
                 float qw = quad.x2() - quad.x1();
                 float qh = quad.y2() - quad.y1();
-                u = (quad.x1() + v.u() * qw) / TEXTURE_SIZE;
-                vv = (quad.y2() - v.v() * qh) / TEXTURE_SIZE;
+                u = (quad.x1() + v.u() * qw) / TEXTURE_WIDTH;
+                vv = (quad.y2() - v.v() * qh) / textureHeight;
             } else {
                 u = v.u();
                 vv = v.v();
