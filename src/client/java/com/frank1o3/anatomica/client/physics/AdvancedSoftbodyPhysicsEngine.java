@@ -42,7 +42,6 @@ import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_MIN;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_SOFTNESS_BASE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_SOFTNESS_SCALE;
-import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_ITERATION_RATIO;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_BASE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_MAX;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_MIN;
@@ -202,6 +201,9 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
      */
     @SuppressWarnings("unused")
     private boolean initialized;
+    private int solverIterations = PHYSICS_ITERATIONS;
+    private int constraintPasses = 1;
+    private boolean hasInstanceSeed;
 
     public AdvancedSoftbodyPhysicsEngine() {
         this.layout = SoftbodyGridLayout.build();
@@ -266,6 +268,13 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
         this.impulseY = new float[nodeCount];
         this.impulseZ = new float[nodeCount];
         reset();
+    }
+
+    @Override
+    public void setInstanceSeed(long seed) {
+        if (hasInstanceSeed) return;
+        hasInstanceSeed = true;
+        SoftbodySolverTuning.varyNodeMasses(nodeMass, invMass, layout.fixed(), seed);
     }
 
     @Override
@@ -354,24 +363,10 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
         /*
          * The central iteration count determines the timestep resolution.
          */
-        float substepDelta = frameDelta / (float) PHYSICS_ITERATIONS;
-
-        /*
-         * We distribute the PBD budget through the simulation instead of
-         * running a completely separate PBD simulation after all spring
-         * dynamics have finished.
-         */
-        int pbdBudget = Math.max(
-                1,
-                Math.round(
-                        PHYSICS_ITERATIONS
-                                * (1.0f - SPRING_ITERATION_RATIO)));
-        int pbdPassesPerSubstep = Math.max(
-                1,
-                (int) Math.ceil(
-                        pbdBudget
-                                / (float) PHYSICS_ITERATIONS));
-        for (int iteration = 0; iteration < PHYSICS_ITERATIONS; iteration++) {
+        solverIterations = SoftbodySolverTuning.standardSubsteps();
+        constraintPasses = SoftbodySolverTuning.constraintPasses();
+        float substepDelta = frameDelta / (float) solverIterations;
+        for (int iteration = 0; iteration < solverIterations; iteration++) {
 
             /*
              * Keep the start of this substep separate from the previous
@@ -424,7 +419,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
              *
              * It does NOT replace the spring simulation. It stabilizes it.
              */
-            for (int pbd = 0; pbd < pbdPassesPerSubstep; pbd++) {
+            for (int pbd = 0; pbd < constraintPasses; pbd++) {
                 volume.solve(
                         posX,
                         posY,
@@ -893,7 +888,7 @@ public final class AdvancedSoftbodyPhysicsEngine implements IPhysicsEngine {
         float swing = state.swingProgress();
         if (swing > 0.0f) {
             float swingImpulse = Mth.sin(swing * Mth.PI) * bounce * SWING_IMPULSE_SCALE
-                    / PHYSICS_ITERATIONS;
+                    / solverIterations;
             addVerticalImpulse(swingImpulse);
         }
 

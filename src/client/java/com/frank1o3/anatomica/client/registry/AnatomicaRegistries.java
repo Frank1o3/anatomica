@@ -5,7 +5,9 @@ import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
 import com.frank1o3.anatomica.client.model.CurvedDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
+import com.frank1o3.anatomica.client.physics.AdvancedSoftbodySimdEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
+import com.frank1o3.anatomica.client.physics.SoftbodySimdEngine;
 import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.physics.PhysicsEngineFactory;
 
@@ -53,12 +55,10 @@ public final class AnatomicaRegistries {
         Registry.register(AnatomicaRegistries.PHYSICS_ENGINES, Anatomica.id("advanced_softbody"),
                 AdvancedSoftbodyPhysicsEngine::new);
         if (SimdSupport.isAvailable()) {
-            // Using an anonymous class or a decoupled lambda hides
-            // 'AdvancedSoftbodySimdEngine'
-            // from the JVM class verifier until this specific branch executes.
-            Registry.register(PHYSICS_ENGINES, Anatomica.id("advanced_softbody_simd"), () -> {
-                return new com.frank1o3.anatomica.client.physics.AdvancedSoftbodySimdEngine();
-            });
+            // Defer loading both incubator-vector implementations until SIMD support is confirmed.
+            Registry.register(PHYSICS_ENGINES, Anatomica.id("softbody_simd"), SoftbodySimdEngine::new);
+            Registry.register(PHYSICS_ENGINES, Anatomica.id("advanced_softbody_simd"),
+                    AdvancedSoftbodySimdEngine::new);
         } else {
             Anatomica.LOGGER.info(
                     "SIMD physics engine unavailable — launch with --add-modules jdk.incubator.vector to enable it");

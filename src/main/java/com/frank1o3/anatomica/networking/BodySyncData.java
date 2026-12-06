@@ -50,7 +50,7 @@ public record BodySyncData(
         writeOffset(buffer, data.offsetZ);
         writeLayout(buffer, data.leftUvLayout);
         writeLayout(buffer, data.rightUvLayout);
-        writeSmallUnit(buffer, data.spread);
+        writeSignedSmallUnit(buffer, data.spread);
         writeSmallUnit(buffer, data.cleavage);
         writeUnit(buffer, data.bounceStrength);
         writeUnit(buffer, data.softness);
@@ -84,7 +84,7 @@ public record BodySyncData(
         float offsetZ = readOffset(buffer);
         UVLayout left = readLayout(buffer);
         UVLayout right = readLayout(buffer);
-        float spread = readSmallUnit(buffer);
+        float spread = readSignedSmallUnit(buffer);
         float cleavage = readSmallUnit(buffer);
         float bounce = readUnit(buffer);
         float softness = readUnit(buffer);
@@ -177,6 +177,14 @@ public record BodySyncData(
 
     private static float readSmallUnit(RegistryFriendlyByteBuf buffer) {
         return buffer.readUnsignedShort() / 655350.0F;
+    }
+
+    private static void writeSignedSmallUnit(RegistryFriendlyByteBuf buffer, float value) {
+        buffer.writeShort(Math.round(Math.clamp(value, -0.1F, 0.1F) * (32767.0F / 0.1F)));
+    }
+
+    private static float readSignedSmallUnit(RegistryFriendlyByteBuf buffer) {
+        return buffer.readShort() * (0.1F / 32767.0F);
     }
 
     private static void writeLayout(RegistryFriendlyByteBuf buffer, UVLayout layout) {

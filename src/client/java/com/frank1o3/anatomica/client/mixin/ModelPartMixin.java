@@ -29,6 +29,9 @@ abstract class ModelPartMixin implements IAnatomicaModelPart {
     private void anatomica$renderShapedBody(ModelPart part, PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, Operation<Void> original) {
         BodyShapeAttachment owner = anatomica$owner;
+        if (owner != null) {
+            owner.captureTorsoPose(anatomica$role, part.xRot, part.yRot, part.zRot, part.x, part.y, part.z);
+        }
         if (owner == null || !owner.render(anatomica$role, pose, consumer, light, overlay, color,
                 () -> original.call(part, pose, consumer, light, overlay, color))) {
             original.call(part, pose, consumer, light, overlay, color);

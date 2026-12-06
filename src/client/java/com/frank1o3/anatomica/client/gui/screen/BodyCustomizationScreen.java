@@ -13,6 +13,7 @@ import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.client.gui.FaceUVPicker;
 import com.frank1o3.anatomica.client.model.BreastVolumeScale;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
+import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.config.BodyShapePreset;
@@ -51,7 +52,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private enum Tab {
-        BUST, BODY, HIPS, BUTTOCKS, THIGHS, PHYSICS, MODEL, UV
+        BUST, BODY, HIPS, BUTTOCKS, THIGHS, PHYSICS, SOLVER, MODEL, UV
     }
 
     private enum Side {
@@ -121,6 +122,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
             case BUTTOCKS -> initButtocksTab(x, y);
             case THIGHS -> initThighsTab(x, y);
             case PHYSICS -> initPhysicsTab(x, y);
+            case SOLVER -> initSolverTab(x, y);
             case MODEL -> initModelTab(x, y);
             case UV -> initUvTab(x, y);
         }
@@ -254,6 +256,41 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 working.sagStrength(), working::setSagStrength));
 
         addDoneButton();
+    }
+
+    private void initSolverTab(int x, int y) {
+        addRenderableWidget(solverSlider("solver_standard_substeps", x, y,
+                SoftbodySolverTuning.standardSubsteps(), SoftbodySolverTuning.MIN_SUBSTEPS,
+                SoftbodySolverTuning.MAX_SUBSTEPS, SoftbodySolverTuning::setStandardSubsteps));
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(solverSlider("solver_optimized_substeps", x, y,
+                SoftbodySolverTuning.optimizedSubsteps(), SoftbodySolverTuning.MIN_SUBSTEPS,
+                SoftbodySolverTuning.MAX_SUBSTEPS, SoftbodySolverTuning::setOptimizedSubsteps));
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(solverSlider("solver_constraint_passes", x, y,
+                SoftbodySolverTuning.constraintPasses(), SoftbodySolverTuning.MIN_CONSTRAINT_PASSES,
+                SoftbodySolverTuning.MAX_CONSTRAINT_PASSES, SoftbodySolverTuning::setConstraintPasses));
+        addDoneButton();
+    }
+
+    private FranklySlider solverSlider(String key, int x, int y, int initial, int min, int max,
+            java.util.function.IntConsumer setter) {
+        return FranklySlider.builder()
+                .bounds(x, y, contentWidth(), 20)
+                .range(min, max)
+                .step(1)
+                .initialValue(initial)
+                .label(Component.translatable("option.anatomica." + key))
+                .tooltip(Component.translatable("tooltip.anatomica." + key))
+                .formatterString(value -> Integer.toString(value.intValue()))
+                .onValueChanged(value -> setter.accept(value.intValue()))
+                .onValueCommitted(value -> {
+                    setter.accept(value.intValue());
+                    SoftbodySolverTuning.save();
+                })
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build();
     }
 
     private void initBodyTab(int x, int y) {
@@ -576,7 +613,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .initialValue(working.spread())
                 .label(Component.translatable("option.anatomica.spread"))
                 .tooltip(Component.translatable("tooltip.anatomica.spread"))
-                .formatterString(v -> String.format("%.3f", v))
+                .formatterString(v -> String.format("%+.3f", v))
                 .onValueChanged(v -> previewChange(() -> working.setSpread((float) (double) v)))
                 .onValueCommitted(v -> pushToServer())
                 .style(CONTROL_STYLE)

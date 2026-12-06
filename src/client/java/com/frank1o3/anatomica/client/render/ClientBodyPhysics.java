@@ -25,19 +25,34 @@ public final class ClientBodyPhysics {
 
     private static final Map<UUID, ClientBodyPhysics> HOLDERS = new ConcurrentHashMap<>();
 
+    private final UUID entityId;
     private IPhysicsEngine leftEngine;
     private IPhysicsEngine rightEngine;
     private net.minecraft.resources.Identifier currentEngineId;
     private boolean currentIndependentSides;
+    private boolean hasModelPose;
+    private float lastTorsoXRot;
+    private float lastTorsoYRot;
+    private float lastTorsoZRot;
+    private float lastTorsoX;
+    private float lastTorsoY;
+    private float lastTorsoZ;
+    private float pendingTorsoXRot;
+    private float pendingTorsoYRot;
+    private float pendingTorsoZRot;
+    private float pendingTorsoX;
+    private float pendingTorsoY;
+    private float pendingTorsoZ;
     private float[][] leftContactPositions = new float[3][SoftbodyGridLayout.NODE_COUNT];
     private float[][] rightContactPositions = new float[3][SoftbodyGridLayout.NODE_COUNT];
 
-    private ClientBodyPhysics() {
+    private ClientBodyPhysics(UUID entityId) {
+        this.entityId = entityId;
     }
 
     /** Gets or creates the holder for {@code entityUuid}. */
     public static ClientBodyPhysics get(UUID entityUuid) {
-        return HOLDERS.computeIfAbsent(entityUuid, id -> new ClientBodyPhysics());
+        return HOLDERS.computeIfAbsent(entityUuid, ClientBodyPhysics::new);
     }
 
     public static void remove(UUID entityUuid) {
@@ -65,11 +80,68 @@ public final class ClientBodyPhysics {
      */
     public void tick(float deltaTime, LivingEntityLike entity, IBodyConfig config) {
         ensureEngines(config);
+        applyTorsoMotion();
         if (leftEngine != null) leftEngine.tick(deltaTime, entity, config);
         if (currentIndependentSides && rightEngine != null) rightEngine.tick(deltaTime, entity, config);
         if (config.physicsEnabled() && currentIndependentSides && leftEngine != null && rightEngine != null) {
             resolveSideContacts(config);
         }
+    }
+
+    /** Called from the rendered BODY model part after player and emote animations have posed it. */
+    public void captureTorsoPose(float xRot, float yRot, float zRot, float x, float y, float z) {
+        if (hasModelPose) {
+            pendingTorsoXRot += wrapRadians(xRot - lastTorsoXRot);
+            pendingTorsoYRot += wrapRadians(yRot - lastTorsoYRot);
+            pendingTorsoZRot += wrapRadians(zRot - lastTorsoZRot);
+            pendingTorsoX += (x - lastTorsoX) / 16.0f;
+            pendingTorsoY += (y - lastTorsoY) / 16.0f;
+            pendingTorsoZ += (z - lastTorsoZ) / 16.0f;
+        } else {
+            hasModelPose = true;
+        }
+        lastTorsoXRot = xRot;
+        lastTorsoYRot = yRot;
+        lastTorsoZRot = zRot;
+        lastTorsoX = x;
+        lastTorsoY = y;
+        lastTorsoZ = z;
+    }
+
+    private void applyTorsoMotion() {
+        if (!hasModelPose) return;
+        if (pendingTorsoXRot == 0.0f && pendingTorsoYRot == 0.0f && pendingTorsoZRot == 0.0f
+                && pendingTorsoX == 0.0f && pendingTorsoY == 0.0f && pendingTorsoZ == 0.0f) return;
+        float leftSign = -1.0f;
+        float rightSign = 1.0f;
+        Vec3 leftImpulse = torsoImpulse(leftSign);
+        Vec3 rightImpulse = torsoImpulse(rightSign);
+        Vec3 localPoint = new Vec3(0.0f, 0.0f, -SoftbodyGridLayout.DEPTH * 0.65f);
+        if (leftEngine != null) leftEngine.applyImpulse(localPoint, leftImpulse);
+        if (currentIndependentSides && rightEngine != null) rightEngine.applyImpulse(localPoint, rightImpulse);
+        pendingTorsoXRot = pendingTorsoYRot = pendingTorsoZRot = 0.0f;
+        pendingTorsoX = pendingTorsoY = pendingTorsoZ = 0.0f;
+    }
+
+    private Vec3 torsoImpulse(float side) {
+        float x = side * (clampPoseDelta(pendingTorsoZRot) * 0.08f
+                + clampPoseDelta(pendingTorsoX) * 0.35f
+                + clampPoseDelta(pendingTorsoYRot) * 0.04f);
+        float y = clampPoseDelta(pendingTorsoY) * 0.35f;
+        float z = clampPoseDelta(pendingTorsoXRot) * 0.08f
+                + clampPoseDelta(pendingTorsoZ) * 0.35f;
+        return new Vec3(x, y, z);
+    }
+
+    private static float clampPoseDelta(float delta) {
+        return Math.clamp(delta, -0.5f, 0.5f);
+    }
+
+    private static float wrapRadians(float angle) {
+        float wrapped = angle % ((float) Math.PI * 2.0f);
+        if (wrapped > Math.PI) wrapped -= (float) Math.PI * 2.0f;
+        if (wrapped < -Math.PI) wrapped += (float) Math.PI * 2.0f;
+        return wrapped;
     }
 
     /** Applies low-cost node-to-node contacts between the two independent meshes. */
@@ -183,6 +255,11 @@ public final class ClientBodyPhysics {
         PhysicsEngineFactory factory = AnatomicaRegistries.PHYSICS_ENGINES.getValue(config.physicsEngineId());
         leftEngine = factory != null ? factory.create() : null;
         rightEngine = config.independentSides() && factory != null ? factory.create() : null;
+        long entitySeed = entityId.getMostSignificantBits() ^ Long.rotateLeft(entityId.getLeastSignificantBits(), 23);
+        if (rightEngine != null) {
+            if (leftEngine != null) leftEngine.setInstanceSeed(entitySeed ^ 0x4C4546545F534944L);
+            rightEngine.setInstanceSeed(entitySeed ^ 0x52494748545F5349L);
+        }
         currentEngineId = config.physicsEngineId();
         currentIndependentSides = config.independentSides();
     }

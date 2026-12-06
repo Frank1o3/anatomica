@@ -61,7 +61,7 @@ public final class BodyConfig implements IBodyConfig {
     @ConfigEntry(id = "right_uv_layout")
     private UVLayout rightUvLayout = AnatomicaConfig.RIGHT_UV_LAYOUT.defaultValue();
     @ConfigEntry
-    @Range(min = 0.0, max = 0.1)
+    @Range(min = -0.1, max = 0.1)
     private float spread = AnatomicaConfig.SPREAD.defaultValue();
     @ConfigEntry
     @Range(min = 0.0, max = 0.1)

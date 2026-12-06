@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.item.Items;
 import java.util.UUID;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -80,6 +81,12 @@ public final class BodyShapeAttachment {
         currentState = state;
     }
 
+    /** Records the final local torso pose so physics can react on its next fixed tick. */
+    public void captureTorsoPose(byte role, float xRot, float yRot, float zRot, float x, float y, float z) {
+        if (armorModel || role != BODY || uuid == null || config == null) return;
+        ClientBodyPhysics.get(uuid).captureTorsoPose(xRot, yRot, zRot, x, y, z);
+    }
+
     public boolean render(byte role, PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, Runnable vanilla) {
         IBodyConfig shape = config;
@@ -127,7 +134,10 @@ public final class BodyShapeAttachment {
     private void renderBreasts(PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, IBodyConfig shape) {
         if (uuid == null || currentState == null) return;
-        if (armorModel != !currentState.chestEquipment.isEmpty()) return;
+        // The player model draws the skin layer; a chest armor model may draw
+        // a second, armor-textured layer above it. Do not suppress the skin
+        // layer just because the chest slot is occupied (elytra use their own
+        // render layer and never reach HumanoidArmorLayer).
         IDeformableModel model = MODELS.computeIfAbsent(shape.modelId(), id -> {
             ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
             return factory.create();
@@ -146,7 +156,7 @@ public final class BodyShapeAttachment {
         Mesh mesh = armorModel
                 ? ModelMeshCache.getArmor(model, side)
                 : ModelMeshCache.get(model, side < 0 ? shape.rightUvLayout() : shape.leftUvLayout(), side);
-        boolean wearingChestArmor = currentState != null && !currentState.chestEquipment.isEmpty();
+        boolean wearingChestArmor = usesInArmorPhysicsPath();
         IPhysicsEngine renderEngine = wearingChestArmor && !shape.armorPhysicsEnabled() ? null : engine;
         Vec3[] positions = new BoundMeshDeformer(model, renderEngine, shape.size()).deform(mesh, partialTick);
         AttachmentPoint point = BodyAttachmentMath.forBreastSide(shape, side);
@@ -164,6 +174,12 @@ public final class BodyShapeAttachment {
                     point.localOffset().z() - p.x()*sin + p.z()*cos - armorSurfaceOffset);
         }
         new CustomGeometryRenderCommand(mesh, positions, light, overlay, color).render(pose, consumer);
+    }
+
+    private boolean usesInArmorPhysicsPath() {
+        return currentState != null
+                && !currentState.chestEquipment.isEmpty()
+                && !currentState.chestEquipment.is(Items.ELYTRA);
     }
 
     private static float smooth(float x) { float t=Math.max(0,Math.min(1,x)); return t*t*(3-2*t); }

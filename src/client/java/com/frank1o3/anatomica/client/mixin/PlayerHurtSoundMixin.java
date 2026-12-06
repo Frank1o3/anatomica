@@ -104,10 +104,10 @@ abstract class PlayerHurtSoundMixin {
             return random(player, FemaleHurtSound.HARD_IMPACT, FemaleHurtSound.HEAVY_BODY_GRUNT);
         }
         var weapon = source.getWeaponItem();
-        if (source.is(DamageTypeTags.IS_MACE_SMASH) || weapon.is(ItemTags.MACE_ENCHANTABLE)) {
+        if (source.is(DamageTypeTags.IS_MACE_SMASH) || (weapon != null && weapon.is(ItemTags.MACE_ENCHANTABLE))) {
             return next(player, DamageContext.MACE, MACE_SEQUENCE);
         }
-        if (weapon.is(ItemTags.SWORDS)) {
+        if (weapon != null && weapon.is(ItemTags.SWORDS)) {
             return next(player, DamageContext.SWORD, SWORD_SEQUENCE);
         }
         if (source.is(DamageTypeTags.IS_PROJECTILE)) {

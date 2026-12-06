@@ -17,9 +17,9 @@ public final class AdvancedSoftbodySolverConfig {
     }
 
     public static final int PHYSICS_ITERATIONS = 10;
+    /** Higher substep budget used by the opt-in vectorized solver. */
+    public static final int OPTIMIZED_PHYSICS_ITERATIONS = 16;
     public static final float REFERENCE_TICK_DELTA = 1.0f / 20.0f;
-    public static final float SPRING_ITERATION_RATIO = 0.7f;
-
     public static final float SPRING_STIFFNESS_BASE = 1.5f;
     public static final float SPRING_DAMPING_BASE = 0.7f;
     public static final float SPRING_STIFFNESS_SOFTNESS_SCALE = 0.8f;

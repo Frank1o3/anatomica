@@ -37,7 +37,7 @@ public final class AnatomicaConfig {
         public static final FloatConfigKey OFFSET_X = new FloatConfigKey("offset_x", 0.0f, -0.5f, 0.5f);
         public static final FloatConfigKey OFFSET_Y = new FloatConfigKey("offset_y", 0.0f, -0.5f, 0.5f);
         public static final FloatConfigKey OFFSET_Z = new FloatConfigKey("offset_z", 0.0f, -0.5f, 0.5f);
-        public static final FloatConfigKey SPREAD = new FloatConfigKey("spread", 0.0f, 0.0f, 0.1f);
+        public static final FloatConfigKey SPREAD = new FloatConfigKey("spread", 0.0f, -0.1f, 0.1f);
         public static final FloatConfigKey CLEAVAGE = new FloatConfigKey("cleavage", 0.0f, 0.0f, 0.1f);
         public static final UVLayoutConfigKey LEFT_UV_LAYOUT = new UVLayoutConfigKey("left_uv_layout",
                         UVLayout.DEFAULT_LEFT);
@@ -51,7 +51,7 @@ public final class AnatomicaConfig {
         public static final FloatConfigKey PHYSICS_DAMPING = new FloatConfigKey("physics_damping", 0.7f, 0.0f, 1.0f);
         public static final FloatConfigKey SAG_STRENGTH = new FloatConfigKey("sag_strength", 0.5f, 0.0f, 1.0f);
         public static final IdentifierConfigKey PHYSICS_ENGINE_ID = new IdentifierConfigKey("physics_engine",
-                        Anatomica.id("advanced_softbody"),
+                        Anatomica.id("softbody"),
                         () -> AnatomicaRegistries.PHYSICS_ENGINES);
         public static final IdentifierConfigKey MODEL_ID = new IdentifierConfigKey("model", Anatomica.id("box"),
                         () -> AnatomicaRegistries.INNER_MODELS);

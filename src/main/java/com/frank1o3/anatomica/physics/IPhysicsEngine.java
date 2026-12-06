@@ -30,6 +30,10 @@ public interface IPhysicsEngine {
     /** Advances the simulation by one tick. */
     void tick(float deltaTime, LivingEntityLike entity, IBodyConfig config);
 
+    /** Supplies a stable per-instance seed for deterministic, subtle variation between independent bodies. */
+    default void setInstanceSeed(long seed) {
+    }
+
     /** Resets all nodes back to their rest positions with zero velocity. */
     void reset();
 

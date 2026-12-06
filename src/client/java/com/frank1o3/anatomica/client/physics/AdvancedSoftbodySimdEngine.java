@@ -30,7 +30,6 @@ import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PASSENGER_FORCE_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PBD_COMPLIANCE_BASE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PBD_COMPLIANCE_SOFTNESS;
-import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PHYSICS_ITERATIONS;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.POSE_IMPULSE_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.REACTIVITY_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.RECONSTRUCTION_BLEND;
@@ -40,7 +39,6 @@ import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_MAX;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_MIN;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_DAMPING_SOFTNESS_BASE;
-import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_ITERATION_RATIO;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_BASE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_MAX;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_MIN;
@@ -67,7 +65,7 @@ import jdk.incubator.vector.VectorSpecies;
 import net.minecraft.util.Mth;
 
 /**
- * Advanced Anatomica soft-body physics.
+ * Vectorized counterpart of {@link AdvancedSoftbodyPhysicsEngine}.
  *
  * <p>
  * This solver combines:
@@ -86,12 +84,16 @@ import net.minecraft.util.Mth;
  * forces and impulses are committed together before integration.
  *
  * <p>
- * The simulation is sub-stepped using {@link #PHYSICS_ITERATIONS}. This is
+ * The simulation is sub-stepped using {@link #SOLVER_ITERATIONS}. This is
  * important because the public physics contract supplies delta time, and the
  * spring/PBD system must operate on a sufficiently small timestep rather than
  * treating one Minecraft tick as one unrestricted Euler integration.
  */
 public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
+
+    private int solverIterations = AdvancedSoftbodySolverConfig.OPTIMIZED_PHYSICS_ITERATIONS;
+    private int constraintPasses = 1;
+    private boolean hasInstanceSeed;
 
     /*
      * -------------------------------------------------------------------------
@@ -289,6 +291,13 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
     }
 
     @Override
+    public void setInstanceSeed(long seed) {
+        if (hasInstanceSeed) return;
+        hasInstanceSeed = true;
+        SoftbodySolverTuning.varyNodeMasses(nodeMass, nodeInverseMass, layout.fixed(), seed);
+    }
+
+    @Override
     public void reset() {
         for (int i = 0; i < posX.length; i++) {
             Vec3 rest = layout.restPositions()[i];
@@ -373,24 +382,10 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         /*
          * The central iteration count determines the timestep resolution.
          */
-        float substepDelta = frameDelta / (float) PHYSICS_ITERATIONS;
-
-        /*
-         * We distribute the PBD budget through the simulation instead of
-         * running a completely separate PBD simulation after all spring
-         * dynamics have finished.
-         */
-        int pbdBudget = Math.max(
-                1,
-                Math.round(
-                        PHYSICS_ITERATIONS
-                                * (1.0f - SPRING_ITERATION_RATIO)));
-        int pbdPassesPerSubstep = Math.max(
-                1,
-                (int) Math.ceil(
-                        pbdBudget
-                                / (float) PHYSICS_ITERATIONS));
-        for (int iteration = 0; iteration < PHYSICS_ITERATIONS; iteration++) {
+        solverIterations = SoftbodySolverTuning.optimizedSubsteps();
+        constraintPasses = SoftbodySolverTuning.constraintPasses();
+        float substepDelta = frameDelta / (float) solverIterations;
+        for (int iteration = 0; iteration < solverIterations; iteration++) {
 
             /*
              * Keep the start of this substep separate from the previous
@@ -443,7 +438,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
              *
              * It does NOT replace the spring simulation. It stabilizes it.
              */
-            for (int pbd = 0; pbd < pbdPassesPerSubstep; pbd++) {
+            for (int pbd = 0; pbd < constraintPasses; pbd++) {
                 volume.solve(
                         posX,
                         posY,
@@ -908,7 +903,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         float swing = state.swingProgress();
         if (swing > 0.0f) {
             float swingImpulse = Mth.sin(swing * Mth.PI) * bounce * SWING_IMPULSE_SCALE
-                    / PHYSICS_ITERATIONS;
+                    / solverIterations;
             addVerticalImpulse(swingImpulse);
         }
 
