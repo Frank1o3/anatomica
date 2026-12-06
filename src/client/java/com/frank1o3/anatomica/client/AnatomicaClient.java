@@ -4,7 +4,7 @@ import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.config.ClientBodyConfigStorage;
 import com.frank1o3.anatomica.client.config.UVLayoutConfigValueHandler;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
-import com.frank1o3.anatomica.client.gui.screen.BodyCustomizationScreen;
+import com.frank1o3.anatomica.client.gui.screen.CharacterSettingsScreen;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.render.BodyPhysicsTicker;
@@ -79,7 +79,7 @@ public class AnatomicaClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openCustomizationScreenKey.consumeClick()) {
                 if (client.gui.screen() == null && client.player != null) {
-                    client.gui.setScreen(new BodyCustomizationScreen(null));
+                    client.gui.setScreen(new CharacterSettingsScreen(null));
                 }
             }
         });

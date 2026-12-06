@@ -15,6 +15,7 @@ public class Anatomica implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("Anatomica initializing (common)");
 
+        AnatomicaSounds.register();
         AnatomicaNetworking.registerCommon();
     }
 

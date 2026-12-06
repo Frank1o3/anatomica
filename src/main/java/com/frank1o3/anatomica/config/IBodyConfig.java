@@ -6,6 +6,20 @@ import net.minecraft.resources.Identifier;
 
 public interface IBodyConfig {
 
+    Gender gender();
+    void setGender(Gender value);
+
+    boolean femaleHurtSoundsEnabled();
+    void setFemaleHurtSoundsEnabled(boolean value);
+    float femaleHurtSoundVolume();
+    void setFemaleHurtSoundVolume(float value);
+    float femaleHurtSoundPitch();
+    void setFemaleHurtSoundPitch(float value);
+    boolean overlayFemaleHurtSound();
+    void setOverlayFemaleHurtSound(boolean value);
+    FemaleHurtSound femaleHurtSound();
+    void setFemaleHurtSound(FemaleHurtSound value);
+
     boolean breastsEnabled();
 
     void setBreastsEnabled(boolean value);

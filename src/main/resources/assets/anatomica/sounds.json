@@ -1,0 +1,18 @@
+{
+  "female_hit_grunt": {
+    "sounds": ["anatomica:female_hit_grunt"],
+    "subtitle": "subtitles.anatomica.female_hurt"
+  },
+  "female_sharp_hit": {
+    "sounds": ["anatomica:female_sharp_hit"],
+    "subtitle": "subtitles.anatomica.female_hurt"
+  },
+  "female_hard_impact": {
+    "sounds": ["anatomica:female_hard_impact"],
+    "subtitle": "subtitles.anatomica.female_hurt"
+  },
+  "female_heavy_body_grunt": {
+    "sounds": ["anatomica:female_heavy_body_grunt"],
+    "subtitle": "subtitles.anatomica.female_hurt"
+  }
+}

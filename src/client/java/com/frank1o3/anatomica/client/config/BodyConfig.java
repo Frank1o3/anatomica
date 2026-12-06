@@ -2,6 +2,8 @@ package com.frank1o3.anatomica.client.config;
 
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.config.BodyShapePreset;
+import com.frank1o3.anatomica.config.FemaleHurtSound;
+import com.frank1o3.anatomica.config.Gender;
 import com.frank1o3.anatomica.networking.BodySyncData;
 import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.franklylib.config.ConfigEntry;
@@ -21,6 +23,20 @@ public final class BodyConfig implements IBodyConfig {
         UVLayoutConfigValueHandler.register();
     }
 
+    @ConfigEntry(id = "gender")
+    private String genderId = Gender.MALE.id();
+    @ConfigEntry(id = "female_hurt_sounds")
+    private boolean femaleHurtSoundsEnabled = true;
+    @ConfigEntry(id = "female_hurt_sound_volume")
+    @Range(min = 0.0, max = 1.0)
+    private float femaleHurtSoundVolume = 0.8f;
+    @ConfigEntry(id = "female_hurt_sound_pitch")
+    @Range(min = 0.5, max = 1.5)
+    private float femaleHurtSoundPitch = 1.0f;
+    @ConfigEntry(id = "overlay_female_hurt_sound")
+    private boolean overlayFemaleHurtSound = true;
+    @ConfigEntry(id = "female_hurt_sound")
+    private String femaleHurtSoundId = FemaleHurtSound.CONTEXTUAL.name();
     @ConfigEntry(id = "breasts_enabled")
     private boolean breastsEnabled = AnatomicaConfig.BREASTS_ENABLED.defaultValue();
     @ConfigEntry(id = "adult_anatomy_opt_in")
@@ -102,6 +118,12 @@ public final class BodyConfig implements IBodyConfig {
 
     /** Creates an independent copy without serializing through NBT. */
     public BodyConfig(BodyConfig other) {
+        genderId = other.genderId;
+        femaleHurtSoundsEnabled = other.femaleHurtSoundsEnabled;
+        femaleHurtSoundVolume = other.femaleHurtSoundVolume;
+        femaleHurtSoundPitch = other.femaleHurtSoundPitch;
+        overlayFemaleHurtSound = other.overlayFemaleHurtSound;
+        femaleHurtSoundId = other.femaleHurtSoundId;
         breastsEnabled = other.breastsEnabled;
         adultAnatomyOptIn = true;
         size = other.size;
@@ -136,6 +158,31 @@ public final class BodyConfig implements IBodyConfig {
     // -------------------------------------------------------------------
     // Getters / setters
     // -------------------------------------------------------------------
+
+    public Gender gender() { return Gender.fromId(genderId); }
+    public void setGender(Gender value) {
+        Gender next = value == null ? Gender.MALE : value;
+        genderId = next.id();
+        if (next == Gender.FEMALE) {
+            breastsEnabled = true;
+            bodyShapeEnabled = true;
+            femaleHurtSoundsEnabled = true;
+        }
+    }
+    public boolean femaleHurtSoundsEnabled() { return femaleHurtSoundsEnabled; }
+    public void setFemaleHurtSoundsEnabled(boolean value) { femaleHurtSoundsEnabled = value; }
+    public float femaleHurtSoundVolume() { return femaleHurtSoundVolume; }
+    public void setFemaleHurtSoundVolume(float value) { femaleHurtSoundVolume = AnatomicaConfig.FEMALE_HURT_SOUND_VOLUME.clamp(value); }
+    public float femaleHurtSoundPitch() { return femaleHurtSoundPitch; }
+    public void setFemaleHurtSoundPitch(float value) { femaleHurtSoundPitch = AnatomicaConfig.FEMALE_HURT_SOUND_PITCH.clamp(value); }
+    public boolean overlayFemaleHurtSound() { return overlayFemaleHurtSound; }
+    public void setOverlayFemaleHurtSound(boolean value) { overlayFemaleHurtSound = value; }
+    public FemaleHurtSound femaleHurtSound() {
+        return FemaleHurtSound.fromId(femaleHurtSoundId);
+    }
+    public void setFemaleHurtSound(FemaleHurtSound value) {
+        femaleHurtSoundId = (value == null ? FemaleHurtSound.CONTEXTUAL : value).name();
+    }
 
     public boolean breastsEnabled() {
         return breastsEnabled;
@@ -437,7 +484,9 @@ public final class BodyConfig implements IBodyConfig {
 
     /** Converts to the compact, NBT-free representation used on the network. */
     public BodySyncData toSyncData() {
-        return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
+        return new BodySyncData(genderId, femaleHurtSoundsEnabled, femaleHurtSoundVolume, femaleHurtSoundPitch,
+                overlayFemaleHurtSound, femaleHurtSoundId,
+                breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout.copy(), rightUvLayout.copy(), spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId.toString(), modelId.toString(), bodyShapePresetId,
                 "anatomica:cloth_basic", false, showInArmor, bodyShapeEnabled, waist, hips, seatDepth,
@@ -447,6 +496,12 @@ public final class BodyConfig implements IBodyConfig {
     /** Builds a validated client config from data received from the server. */
     public static BodyConfig fromSyncData(BodySyncData data) {
         BodyConfig config = new BodyConfig();
+        config.setGender(Gender.fromId(data.genderId()));
+        config.setFemaleHurtSoundsEnabled(data.femaleHurtSoundsEnabled());
+        config.setFemaleHurtSoundVolume(data.femaleHurtSoundVolume());
+        config.setFemaleHurtSoundPitch(data.femaleHurtSoundPitch());
+        config.setOverlayFemaleHurtSound(data.overlayFemaleHurtSound());
+        config.setFemaleHurtSound(FemaleHurtSound.fromId(data.femaleHurtSoundId()));
         config.setBreastsEnabled(data.breastsEnabled());
         config.setAdultAnatomyOptIn(data.adultAnatomyOptIn());
         config.setSize(data.size());

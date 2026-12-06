@@ -15,6 +15,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
  * coordinates occupy one byte (their valid range is 0..64).
  */
 public record BodySyncData(
+        String genderId, boolean femaleHurtSoundsEnabled, float femaleHurtSoundVolume, float femaleHurtSoundPitch,
+        boolean overlayFemaleHurtSound, String femaleHurtSoundId,
         boolean breastsEnabled, boolean adultAnatomyOptIn, float size, float petite, float offsetX, float offsetY,
         float offsetZ,
         UVLayout leftUvLayout, UVLayout rightUvLayout, float spread, float cleavage,
@@ -57,6 +59,12 @@ public record BodySyncData(
         buffer.writeUtf(data.bodyShapePresetId, MAX_IDENTIFIER_LENGTH);
         buffer.writeUtf(data.clothModelId, MAX_IDENTIFIER_LENGTH);
         buffer.writeBoolean(data.bodyShapeEnabled);
+        buffer.writeUtf(data.genderId, 16);
+        buffer.writeBoolean(data.femaleHurtSoundsEnabled);
+        writeUnit(buffer, data.femaleHurtSoundVolume);
+        writeUnit(buffer, data.femaleHurtSoundPitch - 0.5f);
+        buffer.writeBoolean(data.overlayFemaleHurtSound);
+        buffer.writeUtf(data.femaleHurtSoundId, 32);
         writeUnit(buffer, data.waist);
         writeShapeUnit(buffer, data.hips);
         writeShapeUnit(buffer, data.seatDepth);
@@ -85,6 +93,12 @@ public record BodySyncData(
         String bodyShapePreset = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         String clothModel = buffer.readUtf(MAX_IDENTIFIER_LENGTH);
         boolean bodyShapeEnabled = buffer.readBoolean();
+        String genderId = buffer.readUtf(16);
+        boolean femaleHurtSoundsEnabled = buffer.readBoolean();
+        float femaleHurtSoundVolume = readUnit(buffer);
+        float femaleHurtSoundPitch = readUnit(buffer) + 0.5f;
+        boolean overlayFemaleHurtSound = buffer.readBoolean();
+        String femaleHurtSoundId = buffer.readUtf(32);
         float waist = readUnit(buffer);
         float hips = readShapeUnit(buffer);
         float seatDepth = readShapeUnit(buffer);
@@ -93,7 +107,9 @@ public record BodySyncData(
         float motionResponse = readDoubleUnit(buffer);
         float physicsDamping = readUnit(buffer);
         float sagStrength = readUnit(buffer);
-        return new BodySyncData((flags & 1) != 0, (flags & (1 << 5)) != 0, size, petite, offsetX, offsetY, offsetZ,
+        return new BodySyncData(genderId, femaleHurtSoundsEnabled, femaleHurtSoundVolume, femaleHurtSoundPitch,
+                overlayFemaleHurtSound, femaleHurtSoundId,
+                (flags & 1) != 0, (flags & (1 << 5)) != 0, size, petite, offsetX, offsetY, offsetZ,
                 left, right,
                 spread, cleavage, (flags & (1 << 1)) != 0, (flags & (1 << 2)) != 0, bounce, softness,
                 physicsEngine, model, bodyShapePreset, clothModel, (flags & (1 << 4)) != 0,
@@ -106,7 +122,9 @@ public record BodySyncData(
         if (adultAnatomyOptIn) {
             return this;
         }
-        return new BodySyncData(breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
+        return new BodySyncData(genderId, femaleHurtSoundsEnabled, femaleHurtSoundVolume, femaleHurtSoundPitch,
+                overlayFemaleHurtSound, femaleHurtSoundId,
+                breastsEnabled, true, size, petite, offsetX, offsetY, offsetZ,
                 leftUvLayout, rightUvLayout, spread, cleavage, independentSides, physicsEnabled,
                 bounceStrength, softness, physicsEngineId, modelId, bodyShapePresetId, clothModelId, clothEnabled,
                 showInArmor, bodyShapeEnabled, waist, hips, seatDepth, thighShape,
@@ -209,6 +227,12 @@ public record BodySyncData(
         tag.putBoolean("clothEnabled", clothEnabled);
         tag.putBoolean("showInArmor", showInArmor);
         tag.putBoolean("bodyShapeEnabled", bodyShapeEnabled);
+        tag.putString("genderId", genderId);
+        tag.putBoolean("femaleHurtSoundsEnabled", femaleHurtSoundsEnabled);
+        tag.putFloat("femaleHurtSoundVolume", femaleHurtSoundVolume);
+        tag.putFloat("femaleHurtSoundPitch", femaleHurtSoundPitch);
+        tag.putBoolean("overlayFemaleHurtSound", overlayFemaleHurtSound);
+        tag.putString("femaleHurtSoundId", femaleHurtSoundId);
         tag.putFloat("waist", waist);
         tag.putFloat("hips", hips);
         tag.putFloat("seatDepth", seatDepth);
@@ -222,7 +246,13 @@ public record BodySyncData(
     }
 
     private static BodySyncData fromNbt(CompoundTag tag) {
-        return new BodySyncData(tag.getBooleanOr("breastsEnabled", false), tag.getBooleanOr("adultAnatomyOptIn", false),
+        return new BodySyncData(tag.getStringOr("genderId", "male"),
+                tag.getBooleanOr("femaleHurtSoundsEnabled", true),
+                tag.getFloatOr("femaleHurtSoundVolume", 0.8f),
+                tag.getFloatOr("femaleHurtSoundPitch", 1.0f),
+                tag.getBooleanOr("overlayFemaleHurtSound", true),
+                tag.getStringOr("femaleHurtSoundId", "CONTEXTUAL"),
+                tag.getBooleanOr("breastsEnabled", false), tag.getBooleanOr("adultAnatomyOptIn", false),
                 tag.getFloatOr("size", 0.5F),
                 tag.getFloatOr("petite", 0.0F), tag.getFloatOr("offsetX", 0.0F),
                 tag.getFloatOr("offsetY", 0.0F), tag.getFloatOr("offsetZ", 0.0F),

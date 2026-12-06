@@ -8,8 +8,11 @@ import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.config.keys.BooleanConfigKey;
 import com.frank1o3.anatomica.client.config.keys.FloatConfigKey;
 import com.frank1o3.anatomica.client.config.keys.IdentifierConfigKey;
+import com.frank1o3.anatomica.client.config.keys.EnumConfigKey;
 import com.frank1o3.anatomica.client.config.keys.UVLayoutConfigKey;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
+import com.frank1o3.anatomica.config.FemaleHurtSound;
+import com.frank1o3.anatomica.config.Gender;
 import com.frank1o3.anatomica.uv.UVLayout;
 
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +24,13 @@ import net.minecraft.nbt.CompoundTag;
 public final class AnatomicaConfig {
 
         public static final BooleanConfigKey BREASTS_ENABLED = new BooleanConfigKey("breasts_enabled", false);
+        public static final EnumConfigKey<Gender> GENDER = new EnumConfigKey<>("gender", Gender.class, Gender.MALE);
+        public static final BooleanConfigKey FEMALE_HURT_SOUNDS = new BooleanConfigKey("female_hurt_sounds", true);
+        public static final FloatConfigKey FEMALE_HURT_SOUND_VOLUME = new FloatConfigKey("female_hurt_sound_volume", 0.8f, 0.0f, 1.0f);
+        public static final FloatConfigKey FEMALE_HURT_SOUND_PITCH = new FloatConfigKey("female_hurt_sound_pitch", 1.0f, 0.5f, 1.5f);
+        public static final BooleanConfigKey OVERLAY_FEMALE_HURT_SOUND = new BooleanConfigKey("overlay_female_hurt_sound", true);
+        public static final EnumConfigKey<FemaleHurtSound> FEMALE_HURT_SOUND = new EnumConfigKey<>(
+                        "female_hurt_sound", FemaleHurtSound.class, FemaleHurtSound.CONTEXTUAL);
         public static final BooleanConfigKey ADULT_ANATOMY_OPT_IN = new BooleanConfigKey("adult_anatomy_opt_in", true);
         public static final FloatConfigKey SIZE = new FloatConfigKey("size", 0.5f, 0.0f, 1.0f);
         public static final FloatConfigKey PETITE = new FloatConfigKey("petite", 0.75f, 0.0f, 10.0f);
@@ -48,6 +58,12 @@ public final class AnatomicaConfig {
         public static final BooleanConfigKey SHOW_IN_ARMOR = new BooleanConfigKey("show_in_armor", false);
         public static final BooleanConfigKey ARMOR_PHYSICS_ENABLED = new BooleanConfigKey("armor_physics_enabled", false);
         public static final List<RegisteredKey<?>> ENTRIES = List.of(
+                        entry(GENDER, BodyConfig::gender, BodyConfig::setGender),
+                        entry(FEMALE_HURT_SOUNDS, BodyConfig::femaleHurtSoundsEnabled, BodyConfig::setFemaleHurtSoundsEnabled),
+                        entry(FEMALE_HURT_SOUND_VOLUME, BodyConfig::femaleHurtSoundVolume, BodyConfig::setFemaleHurtSoundVolume),
+                        entry(FEMALE_HURT_SOUND_PITCH, BodyConfig::femaleHurtSoundPitch, BodyConfig::setFemaleHurtSoundPitch),
+                        entry(OVERLAY_FEMALE_HURT_SOUND, BodyConfig::overlayFemaleHurtSound, BodyConfig::setOverlayFemaleHurtSound),
+                        entry(FEMALE_HURT_SOUND, BodyConfig::femaleHurtSound, BodyConfig::setFemaleHurtSound),
                         entry(BREASTS_ENABLED, BodyConfig::breastsEnabled, BodyConfig::setBreastsEnabled),
                         entry(ADULT_ANATOMY_OPT_IN, BodyConfig::adultAnatomyOptIn, BodyConfig::setAdultAnatomyOptIn),
                         entry(SIZE, BodyConfig::size, BodyConfig::setSize),

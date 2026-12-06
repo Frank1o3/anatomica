@@ -3,6 +3,7 @@ package com.frank1o3.anatomica.client.render;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.config.Gender;
 import com.frank1o3.anatomica.model.IDeformableModel;
 import com.frank1o3.anatomica.model.ModelFactory;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
@@ -29,7 +30,7 @@ import org.joml.Vector4f;
 public final class BodyShapeAttachment {
     public static final byte NONE = 0, BODY = 1, JACKET = 2,
             RIGHT_LEG = 3, LEFT_LEG = 4, RIGHT_PANTS = 5, LEFT_PANTS = 6;
-    private static final float STEP = 0.5f;
+    private static final float STEP = 0.125f;
     private static final Map<net.minecraft.resources.Identifier, IDeformableModel> MODELS = new ConcurrentHashMap<>();
     private final boolean armorModel;
     private IBodyConfig config;
@@ -86,15 +87,16 @@ public final class BodyShapeAttachment {
         boolean torso = role == BODY || role == JACKET;
         boolean leg = role == RIGHT_LEG || role == LEFT_LEG || role == RIGHT_PANTS || role == LEFT_PANTS;
         if (!torso && !leg) return false;
+        boolean female = shape.gender() == Gender.FEMALE;
         if (armorModel && role == BODY) {
             vanilla.run();
-            if (shape.breastsEnabled() && shape.showInArmor() && currentState != null
+            if (female && shape.breastsEnabled() && shape.showInArmor() && currentState != null
                     && !currentState.chestEquipment.isEmpty()) {
                 renderBreasts(pose, consumer, light, overlay, color, shape);
             }
             return true;
         }
-        boolean enabled = shape.bodyShapeEnabled();
+        boolean enabled = female && shape.bodyShapeEnabled();
         boolean deformTorso = enabled && (shape.waist() > 0 || shape.hips() > 0 || shape.seatDepth() > 0);
         boolean deformLegs = enabled && (shape.hips() > 0 || shape.thighShape() > 0);
         if (role == BODY && deformTorso) {
@@ -113,7 +115,7 @@ public final class BodyShapeAttachment {
         } else {
             return false;
         }
-        if (!armorModel && role == BODY && shape.breastsEnabled() && currentState != null
+        if (!armorModel && role == BODY && female && shape.breastsEnabled() && currentState != null
                 && (currentState.chestEquipment.isEmpty() || shape.showInArmor())) {
             renderBreasts(pose, consumer, light, overlay, color, shape);
         }
@@ -200,12 +202,18 @@ public final class BodyShapeAttachment {
                 // Front, back, and both sides for this profile strip.
                 quad(l0, y0, -2-dilation, l0, y1, -2-dilation, r1, y1, -2-dilation, r0, y0, -2-dilation,
                         20, vOrigin + 4 + y0, 20, vOrigin + 4 + y1, 28, vOrigin + 4 + y1, 28, vOrigin + 4 + y0, 0,0,-1);
+                Vector3f rearNormal = backNormal((y0 + y1) * 0.5f);
                 quad(r0, y0, b0+dilation, r1, y1, b1+dilation, l1, y1, b1+dilation, l0, y0, b0+dilation,
-                        40, vOrigin + 4 + y0, 40, vOrigin + 4 + y1, 32, vOrigin + 4 + y1, 32, vOrigin + 4 + y0, 0,0,1);
+                        40, vOrigin + 4 + y0, 40, vOrigin + 4 + y1, 32, vOrigin + 4 + y1, 32, vOrigin + 4 + y0,
+                        rearNormal.x, rearNormal.y, rearNormal.z);
+                Vector3f rightNormal = sideNormal((y0 + y1) * 0.5f, true);
+                Vector3f leftNormal = sideNormal((y0 + y1) * 0.5f, false);
                 quad(r0, y0, -2-dilation, r1, y1, -2-dilation, r1, y1, b1+dilation, r0, y0, b0+dilation,
-                        28, vOrigin + 4 + y0, 28, vOrigin + 4 + y1, 32, vOrigin + 4 + y1, 32, vOrigin + 4 + y0, 1,0,0);
+                        28, vOrigin + 4 + y0, 28, vOrigin + 4 + y1, 32, vOrigin + 4 + y1, 32, vOrigin + 4 + y0,
+                        rightNormal.x, rightNormal.y, rightNormal.z);
                 quad(l0, y0, b0+dilation, l1, y1, b1+dilation, l1, y1, -2-dilation, l0, y0, -2-dilation,
-                        20, vOrigin + 4 + y0, 20, vOrigin + 4 + y1, 16, vOrigin + 4 + y1, 16, vOrigin + 4 + y0, -1,0,0);
+                        20, vOrigin + 4 + y0, 20, vOrigin + 4 + y1, 16, vOrigin + 4 + y1, 16, vOrigin + 4 + y0,
+                        leftNormal.x, leftNormal.y, leftNormal.z);
             }
             cap(0, true);
             cap(12, false);
@@ -226,6 +234,18 @@ public final class BodyShapeAttachment {
                     + (shape.hips() + shape.thighShape()) * 0.25f) * pelvis;
         }
 
+        private Vector3f backNormal(float y) {
+            float e = 0.01f;
+            float slope = (backDepth(y + e) - backDepth(y - e)) / (2 * e);
+            return new Vector3f(0, -slope, 1).normalize();
+        }
+
+        private Vector3f sideNormal(float y, boolean right) {
+            float e = 0.01f;
+            float slope = (halfWidth(y + e) - halfWidth(y - e)) / (2 * e);
+            return new Vector3f(right ? 1 : -1, -slope, 0).normalize();
+        }
+
         void emitLeg(boolean leftSkin) {
             int rows = Math.round(12 / STEP);
             float uBase = leftSkin ? 16 : 0;
@@ -236,14 +256,18 @@ public final class BodyShapeAttachment {
                 float l1=-2-dilation-(leftSkin ? 0 : extra1), r1=2+dilation+(leftSkin ? extra1 : 0);
                 float f=-2-dilation, b0=legBackDepth(y0)+dilation, b1=legBackDepth(y1)+dilation;
                 float vv0=vOrigin+4+y0, vv1=vOrigin+4+y1;
+                float middleY = (y0 + y1) * 0.5f;
+                Vector3f rear = legBackNormal(middleY);
+                Vector3f rightSide = legSideNormal(middleY, true, leftSkin);
+                Vector3f leftSide = legSideNormal(middleY, false, leftSkin);
                 quad(l0,y0,f, l0,y1,f, r1,y1,f, r0,y0,f,
                         uBase+4,vv0, uBase+4,vv1, uBase+8,vv1, uBase+8,vv0, 0,0,-1);
                 quad(r0,y0,b0, r1,y1,b1, l1,y1,b1, l0,y0,b0,
-                        uBase+16,vv0, uBase+16,vv1, uBase+12,vv1, uBase+12,vv0, 0,0,1);
+                        uBase+16,vv0, uBase+16,vv1, uBase+12,vv1, uBase+12,vv0, rear.x,rear.y,rear.z);
                 quad(r0,y0,f, r1,y1,f, r1,y1,b1, r0,y0,b0,
-                        uBase+8,vv0, uBase+8,vv1, uBase+12,vv1, uBase+12,vv0, 1,0,0);
+                        uBase+8,vv0, uBase+8,vv1, uBase+12,vv1, uBase+12,vv0, rightSide.x,rightSide.y,rightSide.z);
                 quad(l0,y0,b0, l1,y1,b1, l1,y1,f, l0,y0,f,
-                        uBase+4,vv0, uBase+4,vv1, uBase,vv1, uBase,vv0, -1,0,0);
+                        uBase+4,vv0, uBase+4,vv1, uBase,vv1, uBase,vv0, leftSide.x,leftSide.y,leftSide.z);
             }
             float flare=thighFlare(0), left=-2-dilation-(leftSkin?0:flare), right=2+dilation+(leftSkin?flare:0);
             float back=legBackDepth(0)+dilation;
@@ -267,6 +291,23 @@ public final class BodyShapeAttachment {
             // it meets the shaped torso instead of stopping at the waist seam.
             return 2.0f + upperLeg * (shape.seatDepth() * 0.8f
                     + (shape.hips() + shape.thighShape()) * 0.25f);
+        }
+
+        private float legEdge(float y, boolean right, boolean leftSkin) {
+            float flare = thighFlare(y);
+            return right ? 2+dilation+(leftSkin ? flare : 0) : -2-dilation-(leftSkin ? 0 : flare);
+        }
+
+        private Vector3f legSideNormal(float y, boolean right, boolean leftSkin) {
+            float e = 0.01f;
+            float slope = (legEdge(y+e,right,leftSkin)-legEdge(y-e,right,leftSkin))/(2*e);
+            return new Vector3f(right ? 1 : -1, -slope, 0).normalize();
+        }
+
+        private Vector3f legBackNormal(float y) {
+            float e = 0.01f;
+            float slope = (legBackDepth(y+e)-legBackDepth(y-e))/(2*e);
+            return new Vector3f(0,-slope,1).normalize();
         }
 
         private void cap(float y, boolean top) {
