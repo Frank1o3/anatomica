@@ -14,11 +14,13 @@ Toggle the additional body shape and adjust the waist, hips, rear depth, and cur
 
 ### Physics
 
-Enable or disable movement physics. Adjust bounce, softness, movement response, damping, and sag. Independent sides can be toggled, and armor physics can be enabled separately.
+Enable or disable movement physics. Adjust bounce, softness, movement response, damping, and sag. Animated left and right arms can push the simulated body when their model poses bring them into contact; fast arm movement is checked along its path between physics ticks. Independent sides can be toggled, and armor physics can be enabled separately. Chest armor and leggings follow the configured torso and leg shaping. The built-in player model exposes each arm as one rigid part, so the collision proxy covers the full arm rather than separate upper and lower sections.
 
 ### Model
 
-Choose a physics engine and model. Built-in options include softbody and advanced softbody physics, plus blocky, tapered, shallow, and compact models. The available advanced SIMD engine depends on runtime support.
+Choose a physics engine and model. The built-in model choices are Classic (the 4×5×3 cuboid also used by Female Gender Mod) and Puberty Mod (a deeper 4×5×4 cuboid). Both use the same deformable softbody simulation. The available advanced SIMD engine depends on runtime support.
+
+See [model credits](model-credits.md) for source references and details.
 
 ### UV / Texture
 

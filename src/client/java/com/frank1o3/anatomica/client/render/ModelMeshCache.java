@@ -52,7 +52,9 @@ public final class ModelMeshCache {
 
     /** Builds a breast UV mesh for its half of the standard 64x32 armor chest atlas. */
     public static Mesh getArmor(IDeformableModel model, int breastSide) {
-        UVLayout armorLayout = breastSide < 0 ? ARMOR_LEFT : ARMOR_RIGHT;
+        // side < 0 is Anatomica's physical left, whose skin mesh uses the
+        // right half of the front atlas because model +X faces that side.
+        UVLayout armorLayout = breastSide < 0 ? ARMOR_RIGHT : ARMOR_LEFT;
         return CACHE.computeIfAbsent(new Key(model, armorLayout, ARMOR_TEXTURE_HEIGHT),
                 key -> build(key.model(), key.layout(), key.textureHeight()));
     }

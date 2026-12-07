@@ -5,7 +5,7 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 ## Features
 
 - Customize attachment size, position, shape, and texture mapping.
-- Choose from several built-in models and physics engines.
+- Choose from Classic and Puberty Mod breast shapes, plus several physics engines.
 - Adjust movement response, softness, damping, and armor rendering.
 - Preview changes on your player while editing.
 - Supports multiplayer synchronization and mod-added models or physics engines.

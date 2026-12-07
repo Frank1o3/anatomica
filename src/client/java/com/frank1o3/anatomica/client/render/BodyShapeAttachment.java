@@ -19,6 +19,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.EquipmentSlot;
 import java.util.UUID;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,14 +31,21 @@ import org.joml.Vector4f;
 /** Replaces the vanilla torso cubes in-place, preserving the model pose and active skin pass. */
 public final class BodyShapeAttachment {
     public static final byte NONE = 0, BODY = 1, JACKET = 2,
-            RIGHT_LEG = 3, LEFT_LEG = 4, RIGHT_PANTS = 5, LEFT_PANTS = 6;
+            RIGHT_LEG = 3, LEFT_LEG = 4, RIGHT_PANTS = 5, LEFT_PANTS = 6,
+            RIGHT_ARM = 7, LEFT_ARM = 8;
     private static final float STEP = 0.125f;
     private static final Map<net.minecraft.resources.Identifier, IDeformableModel> MODELS = new ConcurrentHashMap<>();
     private final boolean armorModel;
+    private final boolean armorLeggings;
     private IBodyConfig config;
     private UUID uuid;
 
-    private BodyShapeAttachment(boolean armorModel) { this.armorModel = armorModel; }
+    private BodyShapeAttachment(boolean armorModel) { this(armorModel, false); }
+
+    private BodyShapeAttachment(boolean armorModel, boolean armorLeggings) {
+        this.armorModel = armorModel;
+        this.armorLeggings = armorLeggings;
+    }
 
     public static BodyShapeAttachment attach(PlayerModel model) {
         BodyShapeAttachment attachment = new BodyShapeAttachment(false);
@@ -47,10 +55,12 @@ public final class BodyShapeAttachment {
         ((IAnatomicaModelPart) (Object) model.leftLeg).anatomica$attach(attachment, LEFT_LEG);
         ((IAnatomicaModelPart) (Object) model.rightPants).anatomica$attach(attachment, RIGHT_PANTS);
         ((IAnatomicaModelPart) (Object) model.leftPants).anatomica$attach(attachment, LEFT_PANTS);
+        ((IAnatomicaModelPart) (Object) model.rightArm).anatomica$attach(attachment, RIGHT_ARM);
+        ((IAnatomicaModelPart) (Object) model.leftArm).anatomica$attach(attachment, LEFT_ARM);
         return attachment;
     }
 
-    public static void attachArmor(HumanoidModel<?> model, AvatarRenderState state, boolean chestSlot) {
+    public static void attachArmor(HumanoidModel<?> model, AvatarRenderState state, EquipmentSlot slot) {
         detach(model.body);
         detach(model.rightLeg);
         detach(model.leftLeg);
@@ -60,9 +70,14 @@ public final class BodyShapeAttachment {
             detach(playerModel.leftPants);
         }
 
-        if (!chestSlot) return;
-        BodyShapeAttachment attachment = new BodyShapeAttachment(true);
+        if (slot != EquipmentSlot.CHEST && slot != EquipmentSlot.LEGS) return;
+        boolean leggings = slot == EquipmentSlot.LEGS;
+        BodyShapeAttachment attachment = new BodyShapeAttachment(true, leggings);
         ((IAnatomicaModelPart) (Object) model.body).anatomica$attach(attachment, BODY);
+        if (leggings) {
+            ((IAnatomicaModelPart) (Object) model.rightLeg).anatomica$attach(attachment, RIGHT_LEG);
+            ((IAnatomicaModelPart) (Object) model.leftLeg).anatomica$attach(attachment, LEFT_LEG);
+        }
         attachment.update(state);
     }
 
@@ -87,6 +102,12 @@ public final class BodyShapeAttachment {
         ClientBodyPhysics.get(uuid).captureTorsoPose(xRot, yRot, zRot, x, y, z);
     }
 
+    /** Records the final rendered arm transform after animation posing. */
+    public void captureArmPose(byte role, float xRot, float yRot, float zRot, float x, float y, float z) {
+        if (armorModel || (role != LEFT_ARM && role != RIGHT_ARM) || uuid == null || config == null) return;
+        ClientBodyPhysics.get(uuid).captureArmPose(role == LEFT_ARM, xRot, yRot, zRot, x, y, z);
+    }
+
     public boolean render(byte role, PoseStack.Pose pose, VertexConsumer consumer,
             int light, int overlay, int color, Runnable vanilla) {
         IBodyConfig shape = config;
@@ -95,17 +116,22 @@ public final class BodyShapeAttachment {
         boolean leg = role == RIGHT_LEG || role == LEFT_LEG || role == RIGHT_PANTS || role == LEFT_PANTS;
         if (!torso && !leg) return false;
         boolean female = shape.gender() == Gender.FEMALE;
+        boolean enabled = female && shape.bodyShapeEnabled();
+        boolean deformTorso = enabled && (shape.waist() > 0 || shape.hips() > 0 || shape.seatDepth() > 0);
+        boolean deformLegs = enabled && (shape.hips() > 0 || shape.thighShape() > 0);
         if (armorModel && role == BODY) {
-            vanilla.run();
-            if (female && shape.breastsEnabled() && shape.showInArmor() && currentState != null
+            if (deformTorso) {
+                float padding = armorLeggings ? 0.25f : 0.5f;
+                new MeshEmitter(pose, consumer, light, overlay, color, 16, padding, shape, 32).emitTorso();
+            } else {
+                vanilla.run();
+            }
+            if (!armorLeggings && female && shape.breastsEnabled() && shape.showInArmor() && currentState != null
                     && !currentState.chestEquipment.isEmpty()) {
                 renderBreasts(pose, consumer, light, overlay, color, shape);
             }
             return true;
         }
-        boolean enabled = female && shape.bodyShapeEnabled();
-        boolean deformTorso = enabled && (shape.waist() > 0 || shape.hips() > 0 || shape.seatDepth() > 0);
-        boolean deformLegs = enabled && (shape.hips() > 0 || shape.thighShape() > 0);
         if (role == BODY && deformTorso) {
             MeshEmitter emitter = new MeshEmitter(pose, consumer, light, overlay, color, 16, 0, shape, armorModel ? 32 : 64);
             emitter.emitTorso();
@@ -115,7 +141,8 @@ public final class BodyShapeAttachment {
             new MeshEmitter(pose, consumer, light, overlay, color, 32, 0.25f, shape, 64).emitTorso();
         } else if (leg && deformLegs) {
             int uv = armorModel ? 16 : switch (role) { case RIGHT_LEG -> 16; case LEFT_LEG -> 48; case RIGHT_PANTS -> 32; default -> 48; };
-            float dilation = !armorModel && (role == RIGHT_PANTS || role == LEFT_PANTS) ? 0.25f : 0;
+            float dilation = armorModel ? 0.25f
+                    : (role == RIGHT_PANTS || role == LEFT_PANTS) ? 0.25f : 0;
             new MeshEmitter(pose, consumer, light, overlay, color, uv, dilation, shape, armorModel ? 32 : 64).emitLeg(role == LEFT_LEG);
         } else if (role == JACKET && armorModel) {
             return false;
@@ -264,7 +291,9 @@ public final class BodyShapeAttachment {
 
         void emitLeg(boolean leftSkin) {
             int rows = Math.round(12 / STEP);
-            float uBase = leftSkin ? 16 : 0;
+            // HumanoidArmorModel mirrors the left leg within the same 0..16
+            // armor UV island; player skins have a separate left-leg island.
+            float uBase = leftSkin && textureHeight != 32.0f ? 16 : 0;
             for (int i = 0; i < rows; i++) {
                 float y0 = i * STEP, y1 = (i + 1) * STEP;
                 float extra0 = thighFlare(y0), extra1 = thighFlare(y1);
@@ -329,9 +358,12 @@ public final class BodyShapeAttachment {
         private void cap(float y, boolean top) {
             float half = halfWidth(y), back = backDepth(y), zFront = -2-dilation, zBack = back+dilation;
             float sign = top ? -1 : 1;
-            float v = top ? vOrigin : vOrigin + 16;
+            // The model-space top (minY / DOWN face) maps to the first cap
+            // island; the bottom (maxY / UP face) maps to the adjacent island.
+            float u = top ? 20 : 28;
+            float v = vOrigin;
             quad(-half,y,zBack, -half,y,zFront, half,y,zFront, half,y,zBack,
-                    20,v, 20,v+4, 28,v+4, 28,v, 0,sign,0);
+                    u,v, u,v+4, u+8,v+4, u+8,v, 0,sign,0);
         }
 
         private void quad(float x0,float y0,float z0, float x1,float y1,float z1,

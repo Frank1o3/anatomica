@@ -13,18 +13,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A blocky deformable surface with 5 exposed faces (20 vertices), each face tagged with
+ * The classic five-face deformable cuboid with 20 vertices, each face tagged with
  * its {@link UVDirection} for per-face UV remapping.
  *
  * Each face uses the matching part of the vanilla torso skin UV layout, with
- * direction-specific UV corners matching the reference cuboid renderers. The
+ * direction-specific UV corners matching the reference cuboid renderers. Its
+ * 4×5×3-pixel proportions match Female Gender Mod's breast cuboid. The
  * attached geometry samples the player's own skin instead of a separate tint
  * texture.
  */
 public final class BoxDeformableModel implements IDeformableModel {
 
     private static final int INFLUENCES_PER_VERTEX = 3;
-    private static final Identifier ID = Anatomica.id("box");
     // TexturedQuad's vertex order: (u2,v1), (u1,v1), (u1,v2), (u2,v2).
     private static final float[][] CUBOID_FACE_UVS = {
             { 1f, 1f }, { 0f, 1f }, { 0f, 0f }, { 1f, 0f }
@@ -32,15 +32,27 @@ public final class BoxDeformableModel implements IDeformableModel {
 
     private final ModelVertex[] vertices;
     private final int[] indices;
+    private final Identifier id;
+    private final String nameKey;
 
     public BoxDeformableModel() {
+        this("box", "model.anatomica.box", SoftbodyGridLayout.DEPTH);
+    }
+
+    /**
+     * Builds a cuboid using the same proportions and five-face UV convention as
+     * the built-in player breast model. The depth is in model-local blocks.
+     */
+    public BoxDeformableModel(String path, String nameKey, float depth) {
+        this.id = Anatomica.id(path);
+        this.nameKey = nameKey;
         SoftbodyGridLayout.Layout layout = SoftbodyGridLayout.build();
         Vec3[] nodeRest = layout.restPositions();
 
         float hx = SoftbodyGridLayout.HALF_WIDTH;
         float hy = SoftbodyGridLayout.HALF_HEIGHT;
         float minZ = 0.0f;
-        float maxZ = -SoftbodyGridLayout.DEPTH;
+        float maxZ = -depth;
 
         List<ModelVertex> vertexList = new ArrayList<>();
         List<Integer> indexList = new ArrayList<>();
@@ -93,12 +105,12 @@ public final class BoxDeformableModel implements IDeformableModel {
 
     @Override
     public Identifier id() {
-        return ID;
+        return id;
     }
 
     @Override
     public Component displayName() {
-        return Component.translatable("model.anatomica.box");
+        return Component.translatable(nameKey);
     }
 
     @Override

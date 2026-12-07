@@ -3,7 +3,6 @@ package com.frank1o3.anatomica.client.registry;
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
-import com.frank1o3.anatomica.client.model.CurvedDeformableModel;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodySimdEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
@@ -65,9 +64,9 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("rounded"),
-                () -> new CurvedDeformableModel("rounded", "model.anatomica.rounded", 0.1875f));
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("fuller"),
-                () -> new CurvedDeformableModel("fuller", "model.anatomica.fuller", 0.235f));
+        // Puberty Mod's breast cuboid uses a four-pixel depth at its standard
+        // size. Its vertices are assigned the same softbody node weights as Classic.
+        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("puberty"),
+                () -> new BoxDeformableModel("puberty", "model.anatomica.puberty", 4.0f / 16.0f));
     }
 }

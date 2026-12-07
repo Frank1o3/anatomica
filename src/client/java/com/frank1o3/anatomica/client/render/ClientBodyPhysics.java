@@ -22,6 +22,9 @@ public final class ClientBodyPhysics {
     private static final float CONTACT_RADIUS = 0.0005f;
     private static final float CONTACT_STIFFNESS = 8.0f;
     private static final float MAX_CONTACT_IMPULSE = 0.02f;
+    private static final float ARM_COLLISION_RADIUS = 0.125f;
+    private static final float ARM_PENETRATION_RESPONSE = 0.35f;
+    private static final float ARM_VELOCITY_RESPONSE = 0.20f;
 
     private static final Map<UUID, ClientBodyPhysics> HOLDERS = new ConcurrentHashMap<>();
 
@@ -43,6 +46,10 @@ public final class ClientBodyPhysics {
     private float pendingTorsoX;
     private float pendingTorsoY;
     private float pendingTorsoZ;
+    private volatile ArmCapsule leftArmPose;
+    private volatile ArmCapsule rightArmPose;
+    private ArmCapsule previousLeftArmPose;
+    private ArmCapsule previousRightArmPose;
     private float[][] leftContactPositions = new float[3][SoftbodyGridLayout.NODE_COUNT];
     private float[][] rightContactPositions = new float[3][SoftbodyGridLayout.NODE_COUNT];
 
@@ -81,6 +88,15 @@ public final class ClientBodyPhysics {
     public void tick(float deltaTime, LivingEntityLike entity, IBodyConfig config) {
         ensureEngines(config);
         applyTorsoMotion();
+        if (config.physicsEnabled()) {
+            float contactDelta = Float.isFinite(deltaTime) && deltaTime > 0.0f ? deltaTime : 1.0f / 20.0f;
+            applyArmContacts(contactDelta, config);
+        } else {
+            // Do not turn pose movement made while physics was disabled into a
+            // catch-up collision impulse when the setting is re-enabled.
+            previousLeftArmPose = leftArmPose;
+            previousRightArmPose = rightArmPose;
+        }
         if (leftEngine != null) leftEngine.tick(deltaTime, entity, config);
         if (currentIndependentSides && rightEngine != null) rightEngine.tick(deltaTime, entity, config);
         if (config.physicsEnabled() && currentIndependentSides && leftEngine != null && rightEngine != null) {
@@ -89,7 +105,7 @@ public final class ClientBodyPhysics {
     }
 
     /** Called from the rendered BODY model part after player and emote animations have posed it. */
-    public void captureTorsoPose(float xRot, float yRot, float zRot, float x, float y, float z) {
+    public synchronized void captureTorsoPose(float xRot, float yRot, float zRot, float x, float y, float z) {
         if (hasModelPose) {
             pendingTorsoXRot += wrapRadians(xRot - lastTorsoXRot);
             pendingTorsoYRot += wrapRadians(yRot - lastTorsoYRot);
@@ -108,7 +124,7 @@ public final class ClientBodyPhysics {
         lastTorsoZ = z;
     }
 
-    private void applyTorsoMotion() {
+    private synchronized void applyTorsoMotion() {
         if (!hasModelPose) return;
         if (pendingTorsoXRot == 0.0f && pendingTorsoYRot == 0.0f && pendingTorsoZRot == 0.0f
                 && pendingTorsoX == 0.0f && pendingTorsoY == 0.0f && pendingTorsoZ == 0.0f) return;
@@ -143,6 +159,163 @@ public final class ClientBodyPhysics {
         if (wrapped < -Math.PI) wrapped += (float) Math.PI * 2.0f;
         return wrapped;
     }
+
+    /**
+     * Captures an animated player arm as a torso-local capsule. Vanilla exposes
+     * one rigid twelve-pixel arm part, so its pivot and end point define the
+     * proxy. The immutable snapshot is safely published from rendering to the
+     * client physics tick.
+     */
+    public synchronized void captureArmPose(boolean left, float xRot, float yRot, float zRot,
+            float x, float y, float z) {
+        Vec3 pivot = modelPointToTorso(x / 16.0f, y / 16.0f, z / 16.0f);
+        Vec3 armVector = rotateXYZ(0.0f, 0.75f, 0.0f, xRot, yRot, zRot);
+        Vec3 endpoint = modelPointToTorso(x / 16.0f + armVector.x(),
+                y / 16.0f + armVector.y(), z / 16.0f + armVector.z());
+        ArmCapsule snapshot = new ArmCapsule(pivot.x(), pivot.y(), pivot.z(),
+                endpoint.x(), endpoint.y(), endpoint.z());
+        if (left) leftArmPose = snapshot;
+        else rightArmPose = snapshot;
+    }
+
+    private Vec3 modelPointToTorso(float x, float y, float z) {
+        Vec3 relative = rotateInverseXYZ(x - lastTorsoX / 16.0f,
+                y - lastTorsoY / 16.0f, z - lastTorsoZ / 16.0f,
+                lastTorsoXRot, lastTorsoYRot, lastTorsoZRot);
+        return relative;
+    }
+
+    private void applyArmContacts(float deltaTime, IBodyConfig config) {
+        ArmCapsule left = leftArmPose;
+        ArmCapsule right = rightArmPose;
+        if (left == null && right == null) return;
+        if (left != null && leftEngine != null) {
+            ArmCapsule old = previousLeftArmPose == null ? left : previousLeftArmPose;
+            resolveArmCapsule(leftEngine, -1, left, old, config, false, deltaTime);
+        }
+        if (right != null) {
+            IPhysicsEngine engine = currentIndependentSides ? rightEngine : leftEngine;
+            if (engine != null) {
+                ArmCapsule old = previousRightArmPose == null ? right : previousRightArmPose;
+                resolveArmCapsule(engine, currentIndependentSides ? 1 : -1,
+                        right, old, config, !currentIndependentSides, deltaTime);
+            }
+        }
+        previousLeftArmPose = left;
+        previousRightArmPose = right;
+    }
+
+    /** Resolves swept arm-capsule contacts against dynamic softbody nodes. */
+    private static void resolveArmCapsule(IPhysicsEngine engine, int attachmentSide,
+            ArmCapsule current, ArmCapsule previous, IBodyConfig config,
+            boolean mirrorX, float deltaTime) {
+        float dx0 = current.ax - previous.ax, dy0 = current.ay - previous.ay, dz0 = current.az - previous.az;
+        float dx1 = current.bx - previous.bx, dy1 = current.by - previous.by, dz1 = current.bz - previous.bz;
+        if (mirrorX) { dx0 = -dx0; dx1 = -dx1; }
+        float maxTravel = Math.max(length(dx0, dy0, dz0), length(dx1, dy1, dz1));
+        int sweepSteps = Math.clamp((int) Math.ceil(maxTravel / (ARM_COLLISION_RADIUS * 0.5f)), 1, 12);
+        float radiusSquared = ARM_COLLISION_RADIUS * ARM_COLLISION_RADIUS;
+        float angle = attachmentSide * Math.min(config.cleavage() * 100.0f, 10.0f)
+                * (float) Math.PI / 180.0f;
+        float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+        float requestedScale = 0.5f + config.size();
+        float sideCenter = -attachmentSide * (BodyAttachmentMath.SIDE_X_OFFSET + config.spread());
+
+        for (int node = 0; node < engine.nodeCount(); node++) {
+            if (engine.isNodeFixed(node)) continue;
+            Vec3 rest = engine.nodeRestPosition(node);
+            Vec3 position = engine.nodePosition(node);
+            float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
+            float profile = depth * depth * (3.0f - 2.0f * depth);
+            float localScale = 1.0f + (requestedScale - 1.0f) * profile;
+            float localX = rest.x() * localScale + position.x() - rest.x();
+            float localY = rest.y() + position.y() - rest.y();
+            float localZ = rest.z() * localScale + position.z() - rest.z();
+            float nodeX = sideCenter + localX * cos + localZ * sin + config.offsetX();
+            float nodeY = localY + BodyAttachmentMath.BASE_Y_OFFSET + config.offsetY();
+            float nodeZ = -localX * sin + localZ * cos
+                    + BodyAttachmentMath.BASE_Z_OFFSET - config.offsetZ();
+
+            float bestDistanceSquared = Float.MAX_VALUE;
+            float bestAlong = 0.0f;
+            float bestX = 0.0f, bestY = 0.0f, bestZ = 0.0f;
+            for (int step = 0; step <= sweepSteps; step++) {
+                float alpha = (float) step / sweepSteps;
+                float ax = lerp(previous.ax, current.ax, alpha);
+                float ay = lerp(previous.ay, current.ay, alpha);
+                float az = lerp(previous.az, current.az, alpha);
+                float bx = lerp(previous.bx, current.bx, alpha);
+                float by = lerp(previous.by, current.by, alpha);
+                float bz = lerp(previous.bz, current.bz, alpha);
+                if (mirrorX) { ax = -ax; bx = -bx; }
+                float sx = bx - ax, sy = by - ay, sz = bz - az;
+                float segmentLengthSquared = sx * sx + sy * sy + sz * sz;
+                float along = segmentLengthSquared > 1.0e-8f
+                        ? Math.clamp(((nodeX - ax) * sx + (nodeY - ay) * sy + (nodeZ - az) * sz)
+                                / segmentLengthSquared, 0.0f, 1.0f)
+                        : 0.0f;
+                float cx = ax + sx * along, cy = ay + sy * along, cz = az + sz * along;
+                float rx = nodeX - cx, ry = nodeY - cy, rz = nodeZ - cz;
+                float distanceSquared = rx * rx + ry * ry + rz * rz;
+                if (distanceSquared < bestDistanceSquared) {
+                    bestDistanceSquared = distanceSquared;
+                    bestAlong = along;
+                    bestX = cx; bestY = cy; bestZ = cz;
+                }
+            }
+            if (bestDistanceSquared >= radiusSquared) continue;
+
+            float distance = (float) Math.sqrt(bestDistanceSquared);
+            float nx, ny, nz;
+            if (distance > 1.0e-6f) {
+                nx = (nodeX - bestX) / distance;
+                ny = (nodeY - bestY) / distance;
+                nz = (nodeZ - bestZ) / distance;
+            } else {
+                nx = attachmentSide < 0 ? 1.0f : -1.0f;
+                ny = nz = 0.0f;
+            }
+
+            // Approximate capsule-point velocity over the fixed tick; only its
+            // component into the node contributes to the contact response.
+            float armVx = lerp(dx0, dx1, bestAlong) / Math.max(deltaTime, 1.0e-4f);
+            float armVy = lerp(dy0, dy1, bestAlong) / Math.max(deltaTime, 1.0e-4f);
+            float armVz = lerp(dz0, dz1, bestAlong) / Math.max(deltaTime, 1.0e-4f);
+            float inwardSpeed = Math.max(0.0f, armVx * nx + armVy * ny + armVz * nz);
+            float magnitude = Math.min((ARM_COLLISION_RADIUS - distance) * ARM_PENETRATION_RESPONSE
+                    + inwardSpeed * ARM_VELOCITY_RESPONSE, MAX_CONTACT_IMPULSE);
+
+            // Convert shared attachment-space normal back to this engine's local frame.
+            float localImpulseX = (nx * cos - nz * sin) * magnitude;
+            float localImpulseZ = (nx * sin + nz * cos) * magnitude;
+            if (mirrorX) localImpulseX = -localImpulseX;
+            engine.applyNodeImpulse(node, new Vec3(localImpulseX, ny * magnitude, localImpulseZ));
+        }
+    }
+
+    private static Vec3 rotateXYZ(float x, float y, float z, float xRot, float yRot, float zRot) {
+        float cx = (float) Math.cos(xRot), sx = (float) Math.sin(xRot);
+        float cy = (float) Math.cos(yRot), sy = (float) Math.sin(yRot);
+        float cz = (float) Math.cos(zRot), sz = (float) Math.sin(zRot);
+        float ry = y * cx - z * sx, rz = y * sx + z * cx;
+        float rx2 = x * cy + rz * sy, rz2 = -x * sy + rz * cy;
+        return new Vec3(rx2 * cz - ry * sz, rx2 * sz + ry * cz, rz2);
+    }
+
+    private static Vec3 rotateInverseXYZ(float x, float y, float z,
+            float xRot, float yRot, float zRot) {
+        float cz = (float) Math.cos(zRot), sz = (float) Math.sin(zRot);
+        float cy = (float) Math.cos(yRot), sy = (float) Math.sin(yRot);
+        float cx = (float) Math.cos(xRot), sx = (float) Math.sin(xRot);
+        float rx = x * cz + y * sz, ry = -x * sz + y * cz;
+        float rx2 = rx * cy - z * sy, rz2 = rx * sy + z * cy;
+        return new Vec3(rx2, ry * cx + rz2 * sx, -ry * sx + rz2 * cx);
+    }
+
+    private static float lerp(float from, float to, float delta) { return from + (to - from) * delta; }
+    private static float length(float x, float y, float z) { return (float) Math.sqrt(x * x + y * y + z * z); }
+
+    private record ArmCapsule(float ax, float ay, float az, float bx, float by, float bz) { }
 
     /** Applies low-cost node-to-node contacts between the two independent meshes. */
     private void resolveSideContacts(IBodyConfig config) {

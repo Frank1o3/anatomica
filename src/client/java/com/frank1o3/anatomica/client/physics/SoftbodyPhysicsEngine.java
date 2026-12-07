@@ -121,6 +121,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private final float[] poseY;
     private final float[] poseZ;
     private float appliedPetite = Float.NaN;
+    private boolean needsPoseInitialization;
 
     /*
      * -------------------------------------------------------------------------
@@ -279,6 +280,8 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
 
     @Override
     public void reset() {
+        appliedPetite = Float.NaN;
+        needsPoseInitialization = true;
         for (int i = 0; i < posX.length; i++) {
             Vec3 rest = layout.restPositions()[i];
             posX[i] = rest.x();
@@ -298,6 +301,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             velZ[i] = 0.0f;
         }
         clearForceBuffers();
+        clearImpulseBuffers();
         previousEntityPosition = null;
         previousEntityMotion = Vec3.ZERO;
         previousYaw = 0.0f;
@@ -683,17 +687,14 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
              *
              * Damping OPPOSES relative motion.
              *
-             * The old Advanced implementation used:
-             *
-             * springForce + relVel * damping
-             *
-             * which can inject energy into the spring.
+             * The previous sign made separating motion accelerate further
+             * apart; the damping term now removes relative kinetic energy.
              */
             float relativeVelocity = (velX[b] - velX[a]) * nx
                     + (velY[b] - velY[a]) * ny
                     + (velZ[b] - velZ[a]) * nz;
 
-            float dampingForce = -relativeVelocity * damping;
+            float dampingForce = relativeVelocity * damping;
             float totalForce = springForce + dampingForce;
             float fx = nx * totalForce;
             float fy = ny * totalForce;
@@ -1300,9 +1301,9 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
                 0.0f,
                 1.0f);
         float baseline = Mth.lerp(
+                1.0f - softness,
                 ADAPTIVE_BASELINE_MIN,
-                ADAPTIVE_BASELINE_MAX,
-                1.0f - softness);
+                ADAPTIVE_BASELINE_MAX);
         float target = Mth.lerp(
                 baseline,
                 MAX_DYNAMIC_DAMPING,
@@ -1560,6 +1561,15 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         }
 
         volume.setTargetPose(poseX, poseY, poseZ);
+        if (needsPoseInitialization) {
+            for (int i = 0; i < posX.length; i++) {
+                posX[i] = prevPosX[i] = stepPrevPosX[i] = interpX[i] = poseX[i];
+                posY[i] = prevPosY[i] = stepPrevPosY[i] = interpY[i] = poseY[i];
+                posZ[i] = prevPosZ[i] = stepPrevPosZ[i] = interpZ[i] = poseZ[i];
+                velX[i] = velY[i] = velZ[i] = 0.0f;
+            }
+            needsPoseInitialization = false;
+        }
     }
 
     private void clearForceBuffers() {

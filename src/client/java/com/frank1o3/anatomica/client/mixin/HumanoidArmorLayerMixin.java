@@ -20,7 +20,7 @@ abstract class HumanoidArmorLayerMixin {
             HumanoidRenderState state, EquipmentSlot slot, Operation<HumanoidModel<?>> original) {
         HumanoidModel<?> model = original.call(layer, state, slot);
         if (state instanceof AvatarRenderState avatar) {
-            BodyShapeAttachment.attachArmor(model, avatar, slot == EquipmentSlot.CHEST);
+            BodyShapeAttachment.attachArmor(model, avatar, slot);
         }
         return model;
     }
