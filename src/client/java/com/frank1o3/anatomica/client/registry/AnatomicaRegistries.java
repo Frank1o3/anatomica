@@ -64,9 +64,5 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
-        // Puberty Mod's breast cuboid uses a four-pixel depth at its standard
-        // size. Its vertices are assigned the same softbody node weights as Classic.
-        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("puberty"),
-                () -> new BoxDeformableModel("puberty", "model.anatomica.puberty", 4.0f / 16.0f));
     }
 }
