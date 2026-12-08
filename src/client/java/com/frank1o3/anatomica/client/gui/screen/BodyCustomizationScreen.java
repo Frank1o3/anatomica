@@ -273,9 +273,9 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
                 .label(Component.translatable("option.anatomica.solver_movement_colliders"))
-                .checked(SoftbodySolverTuning.movementColliders())
+                .checked(SoftbodySolverTuning.breastCollisionLayers())
                 .onToggle(value -> {
-                    SoftbodySolverTuning.setMovementColliders(value);
+                    SoftbodySolverTuning.setBreastCollisionLayers(value);
                     SoftbodySolverTuning.save();
                 })
                 .style(CONTROL_STYLE)

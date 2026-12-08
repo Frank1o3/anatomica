@@ -18,7 +18,6 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 - Java 25 or newer
 - [FranklyLib 1.3.0 or newer](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
 - [FlexiCollision 0.1.3 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
-- [FlexiCollision](https://github.com/Frank1o3/FlexiCollision) is optional and recommended for articulated player collisions.
 
 ## Installation
 

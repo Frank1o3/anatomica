@@ -138,8 +138,8 @@ public final class ClientBodyPhysics {
         }
     }
 
-    /** Captures dynamic layer bounds in the player's yaw-local frame for local prediction and server sync. */
-    public boolean writeMovementColliderBoxes(IBodyConfig config, float[] output) {
+    /** Captures the animated body and breast bounds consumed by FlexiCollision. */
+    public boolean writeFlexiColliderSnapshot(IBodyConfig config, float[] output) {
         if (output.length != AnatomicaColliderLayout.SNAPSHOT_VALUES) return false;
         AnatomicaColliderLayout.writeDefaultBodyBoxes(output, 0);
         for (int i = 0; i < hasMovementBodyBox.length; i++) {

@@ -58,11 +58,11 @@ public final class BodyPhysicsTicker {
             LivingEntityLike adapter = new ClientLivingEntityAdapter(player);
             ClientBodyPhysics physics = ClientBodyPhysics.get(uuid);
             physics.tick(FIXED_DELTA_TIME, adapter, config, client.level);
-            boolean movementCollisionEnabled = SoftbodySolverTuning.movementColliders()
+            boolean breastCollisionEnabled = SoftbodySolverTuning.breastCollisionLayers()
                     && config.gender() == com.frank1o3.anatomica.config.Gender.FEMALE && config.breastsEnabled();
             float[] boxes = COLLIDER_SCRATCH.get();
-            if (physics.writeMovementColliderBoxes(config, boxes)) {
-                if (!movementCollisionEnabled) {
+            if (physics.writeFlexiColliderSnapshot(config, boxes)) {
+                if (!breastCollisionEnabled) {
                     AnatomicaColliderLayout.clearBreastBoxes(boxes, AnatomicaColliderLayout.BODY_BOX_VALUES);
                 }
                 FlexiCollisionBridge.updateSupplementalBoxes(uuid, boxes);

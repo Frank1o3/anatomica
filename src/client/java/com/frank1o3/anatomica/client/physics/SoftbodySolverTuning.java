@@ -32,7 +32,7 @@ public final class SoftbodySolverTuning {
     private static float reactivityScale = AdvancedSoftbodySolverConfig.REACTIVITY_SCALE;
     private static float adaptationRate = AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
     private static boolean worldBlockContacts;
-    private static boolean movementColliders = true;
+    private static boolean breastCollisionLayers = true;
 
     static {
         load();
@@ -62,7 +62,7 @@ public final class SoftbodySolverTuning {
     }
 
     public static boolean worldBlockContacts() { return worldBlockContacts; }
-    public static boolean movementColliders() { return movementColliders; }
+    public static boolean breastCollisionLayers() { return breastCollisionLayers; }
 
     public static void setStandardSubsteps(int value) {
         standardSubsteps = clamp(value, MIN_SUBSTEPS, MAX_SUBSTEPS);
@@ -85,7 +85,7 @@ public final class SoftbodySolverTuning {
     }
 
     public static void setWorldBlockContacts(boolean value) { worldBlockContacts = value; }
-    public static void setMovementColliders(boolean value) { movementColliders = value; }
+    public static void setBreastCollisionLayers(boolean value) { breastCollisionLayers = value; }
 
     public static void save() {
         Properties values = new Properties();
@@ -95,7 +95,7 @@ public final class SoftbodySolverTuning {
         values.setProperty("reactivity_scale", Float.toString(reactivityScale));
         values.setProperty("adaptation_rate", Float.toString(adaptationRate));
         values.setProperty("world_block_contacts", Boolean.toString(worldBlockContacts));
-        values.setProperty("movement_colliders", Boolean.toString(movementColliders));
+        values.setProperty("movement_colliders", Boolean.toString(breastCollisionLayers));
         try {
             Files.createDirectories(FILE.getParent());
             try (Writer writer = Files.newBufferedWriter(FILE)) {
@@ -134,9 +134,8 @@ public final class SoftbodySolverTuning {
             adaptationRate = parseFloat(values, "adaptation_rate", adaptationRate,
                     MIN_ADAPTATION_RATE, MAX_ADAPTATION_RATE);
             worldBlockContacts = Boolean.parseBoolean(values.getProperty("world_block_contacts", "false"));
-            // Keep the new player movement override opt-in; world-contact soft-body
-            // physics remains independently usable and existing configs stay stable.
-            movementColliders = Boolean.parseBoolean(values.getProperty("movement_colliders", "true"));
+            // Keep the existing config key stable while Anatomica delegates collisions to FlexiCollision.
+            breastCollisionLayers = Boolean.parseBoolean(values.getProperty("movement_colliders", "true"));
         } catch (IOException exception) {
             Anatomica.LOGGER.error("Could not load soft-body solver tuning", exception);
         }
