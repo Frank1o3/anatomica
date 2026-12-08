@@ -21,3 +21,12 @@ if (file('../franklylib/settings.gradle').exists()) {
 		}
 	}
 }
+
+// Use the sibling FlexiCollision checkout for its optional API during local development.
+if (file('../flexicollision/settings.gradle').exists()) {
+	includeBuild('../flexicollision') {
+		dependencySubstitution {
+			substitute(module('com.frank1o3.flexicollision:flexicollision')).using(project(':'))
+		}
+	}
+}

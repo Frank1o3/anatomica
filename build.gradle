@@ -13,6 +13,10 @@ repositories {
     maven {
         url = "https://frank1o3.github.io/franklylib/"
     }
+
+    maven {
+        url = "https://frank1o3.github.io/FlexiCollision/"
+    }
 }
 
 loom {
@@ -41,6 +45,7 @@ dependencies {
         exclude group: "net.fabricmc.fabric-api", module: "fabric-api"
     }
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly "com.frank1o3.flexicollision:flexicollision:${project.flexicollision_version}"
 }
 
 // FranklyLib's distributable mod jar combines its common and client classes.
