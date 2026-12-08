@@ -4,10 +4,9 @@ import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.anatomica.client.physics.ClientLivingEntityAdapter;
-import com.frank1o3.anatomica.networking.PlayerColliderSyncPacket;
-import com.frank1o3.anatomica.physics.AnatomicaMovementColliders;
+import com.frank1o3.anatomica.client.integration.FlexiCollisionBridge;
+import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -35,28 +34,12 @@ public final class BodyPhysicsTicker {
 
     private static final float FIXED_DELTA_TIME = 1.0f / 20.0f;
     private static final ThreadLocal<float[]> COLLIDER_SCRATCH = ThreadLocal.withInitial(
-            () -> new float[AnatomicaMovementColliders.MOVEMENT_BOX_VALUES]);
-    private static final float[] NO_COLLIDERS = new float[0];
-    private static final float[] LOCAL_COLLIDER_SNAPSHOT = new float[AnatomicaMovementColliders.MOVEMENT_BOX_VALUES];
-    private static boolean localColliderSnapshotEnabled;
-
+            () -> new float[AnatomicaColliderLayout.SNAPSHOT_VALUES]);
     private BodyPhysicsTicker() {
     }
 
     public static void register() {
-        ClientTickEvents.START_CLIENT_TICK.register(BodyPhysicsTicker::sendColliderSnapshot);
         ClientTickEvents.END_CLIENT_TICK.register(BodyPhysicsTicker::onClientTick);
-    }
-
-    /** Send the last rendered pose before this tick's player movement packet. */
-    private static void sendColliderSnapshot(Minecraft client) {
-        if (client.level == null || client.player == null
-                || !ClientPlayNetworking.canSend(PlayerColliderSyncPacket.TYPE)) return;
-        if (localColliderSnapshotEnabled) {
-            ClientPlayNetworking.send(new PlayerColliderSyncPacket(true, LOCAL_COLLIDER_SNAPSHOT));
-        } else {
-            ClientPlayNetworking.send(new PlayerColliderSyncPacket(false, NO_COLLIDERS));
-        }
     }
 
     private static void onClientTick(Minecraft client) {
@@ -68,6 +51,7 @@ public final class BodyPhysicsTicker {
             var uuid = player.getUUID();
             activeEntityIds.add(uuid);
             if (!EntityBodyData.INSTANCE.has(uuid)) {
+                FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
                 continue;
             }
             IBodyConfig config = EntityBodyData.INSTANCE.get(uuid);
@@ -77,20 +61,17 @@ public final class BodyPhysicsTicker {
             boolean movementCollisionEnabled = SoftbodySolverTuning.movementColliders()
                     && config.gender() == com.frank1o3.anatomica.config.Gender.FEMALE && config.breastsEnabled();
             if (movementCollisionEnabled) {
-                AnatomicaMovementColliders.register(player, uuid);
                 float[] boxes = COLLIDER_SCRATCH.get();
                 if (physics.writeMovementColliderBoxes(config, boxes)) {
-                    AnatomicaMovementColliders.updateMovementBoxes(uuid, boxes);
-                    if (player == client.player) {
-                        System.arraycopy(boxes, 0, LOCAL_COLLIDER_SNAPSHOT, 0, boxes.length);
-                        localColliderSnapshotEnabled = true;
-                    }
-                } else if (player == client.player) {
-                    localColliderSnapshotEnabled = false;
+                    float[] breastBoxes = java.util.Arrays.copyOfRange(boxes,
+                            AnatomicaColliderLayout.BODY_BOX_VALUES,
+                            AnatomicaColliderLayout.SNAPSHOT_VALUES);
+                    FlexiCollisionBridge.updateSupplementalBoxes(uuid, breastBoxes);
+                } else {
+                    FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
                 }
             } else {
-                AnatomicaMovementColliders.unregister(player, uuid);
-                if (player == client.player) localColliderSnapshotEnabled = false;
+                FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
             }
         }
         ClientBodyPhysics.retainFor(activeEntityIds);

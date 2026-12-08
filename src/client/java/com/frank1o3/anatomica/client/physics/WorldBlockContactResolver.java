@@ -3,7 +3,7 @@ package com.frank1o3.anatomica.client.physics;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
-import com.frank1o3.anatomica.physics.AnatomicaMovementColliders;
+import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -149,7 +149,7 @@ public final class WorldBlockContactResolver {
                     minZ = Math.min(minZ, entityZ); maxZ = Math.max(maxZ, entityZ);
                 }
             }
-            int o = outputOffset + layer * AnatomicaMovementColliders.BOX_COMPONENTS;
+            int o = outputOffset + layer * AnatomicaColliderLayout.BOX_COMPONENTS;
             output[o] = minX - 0.02f; output[o + 1] = minY - 0.02f; output[o + 2] = minZ - 0.02f;
             output[o + 3] = maxX + 0.02f; output[o + 4] = maxY + 0.02f; output[o + 5] = maxZ + 0.02f;
         }

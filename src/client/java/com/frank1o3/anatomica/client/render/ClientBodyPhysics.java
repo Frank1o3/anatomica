@@ -4,7 +4,7 @@ import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.anatomica.physics.PhysicsEngineFactory;
-import com.frank1o3.anatomica.physics.AnatomicaMovementColliders;
+import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
@@ -60,8 +60,8 @@ public final class ClientBodyPhysics {
     private double bodyPoseRenderZ;
     private float bodyPoseRenderYaw;
     private boolean hasWorldPose;
-    private final float[] movementBodyBoxes = new float[AnatomicaMovementColliders.BODY_BOX_VALUES];
-    private final boolean[] hasMovementBodyBox = new boolean[AnatomicaMovementColliders.BODY_BOX_COUNT];
+    private final float[] movementBodyBoxes = new float[AnatomicaColliderLayout.BODY_BOX_VALUES];
+    private final boolean[] hasMovementBodyBox = new boolean[AnatomicaColliderLayout.BODY_BOX_COUNT];
     private volatile ArmCapsule leftArmPose;
     private volatile ArmCapsule rightArmPose;
     private ArmCapsule previousLeftArmPose;
@@ -140,21 +140,21 @@ public final class ClientBodyPhysics {
 
     /** Captures dynamic layer bounds in the player's yaw-local frame for local prediction and server sync. */
     public boolean writeMovementColliderBoxes(IBodyConfig config, float[] output) {
-        if (output.length != AnatomicaMovementColliders.MOVEMENT_BOX_VALUES) return false;
-        AnatomicaMovementColliders.writeDefaultBodyBoxes(output, 0);
+        if (output.length != AnatomicaColliderLayout.SNAPSHOT_VALUES) return false;
+        AnatomicaColliderLayout.writeDefaultBodyBoxes(output, 0);
         for (int i = 0; i < hasMovementBodyBox.length; i++) {
             if (hasMovementBodyBox[i]) {
-                System.arraycopy(movementBodyBoxes, i * AnatomicaMovementColliders.BOX_COMPONENTS,
-                        output, i * AnatomicaMovementColliders.BOX_COMPONENTS, AnatomicaMovementColliders.BOX_COMPONENTS);
+                System.arraycopy(movementBodyBoxes, i * AnatomicaColliderLayout.BOX_COMPONENTS,
+                        output, i * AnatomicaColliderLayout.BOX_COMPONENTS, AnatomicaColliderLayout.BOX_COMPONENTS);
             }
         }
-        int breastOffset = AnatomicaMovementColliders.BODY_BOX_VALUES;
+        int breastOffset = AnatomicaColliderLayout.BODY_BOX_VALUES;
         if (config.gender() != com.frank1o3.anatomica.config.Gender.FEMALE || !config.breastsEnabled()) {
-            AnatomicaMovementColliders.clearBreastBoxes(output, breastOffset);
+            AnatomicaColliderLayout.clearBreastBoxes(output, breastOffset);
             return true;
         }
         if (!hasWorldPose || leftEngine == null) {
-            AnatomicaMovementColliders.writeDefaultBreastBoxes(output, breastOffset);
+            AnatomicaColliderLayout.writeDefaultBreastBoxes(output, breastOffset);
             return true;
         }
         IPhysicsEngine left = leftEngine;
@@ -167,13 +167,13 @@ public final class ClientBodyPhysics {
                 bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
                 bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
                 output, breastOffset
-                        + AnatomicaMovementColliders.BREAST_LAYERS_PER_SIDE * AnatomicaMovementColliders.BOX_COMPONENTS);
+                        + AnatomicaColliderLayout.BREAST_LAYERS_PER_SIDE * AnatomicaColliderLayout.BOX_COMPONENTS);
     }
 
     public void captureMovementBodyBox(int index, float minX, float minY, float minZ,
             float maxX, float maxY, float maxZ) {
         if (index < 0 || index >= hasMovementBodyBox.length) return;
-        int o = index * AnatomicaMovementColliders.BOX_COMPONENTS;
+        int o = index * AnatomicaColliderLayout.BOX_COMPONENTS;
         movementBodyBoxes[o] = minX; movementBodyBoxes[o + 1] = minY; movementBodyBoxes[o + 2] = minZ;
         movementBodyBoxes[o + 3] = maxX; movementBodyBoxes[o + 4] = maxY; movementBodyBoxes[o + 5] = maxZ;
         hasMovementBodyBox[index] = true;
