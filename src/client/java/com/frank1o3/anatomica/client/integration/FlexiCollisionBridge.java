@@ -9,10 +9,8 @@ import java.util.UUID;
 public final class FlexiCollisionBridge {
     private FlexiCollisionBridge() { }
 
-    public static boolean isAvailable() { return FabricLoader.getInstance().isModLoaded("flexicollision"); }
-
     public static void updateSupplementalBoxes(UUID playerId, float[] boxes) {
-        if (!isAvailable() || playerId == null || boxes == null) return;
+        if (!FabricLoader.getInstance().isModLoaded("flexicollision") || playerId == null || boxes == null) return;
         FlexiCollisionApi.updateSupplementalBoxes(playerId, boxes);
     }
 }
