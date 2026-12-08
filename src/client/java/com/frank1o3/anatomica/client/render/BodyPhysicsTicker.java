@@ -60,16 +60,12 @@ public final class BodyPhysicsTicker {
             physics.tick(FIXED_DELTA_TIME, adapter, config, client.level);
             boolean movementCollisionEnabled = SoftbodySolverTuning.movementColliders()
                     && config.gender() == com.frank1o3.anatomica.config.Gender.FEMALE && config.breastsEnabled();
-            if (movementCollisionEnabled) {
-                float[] boxes = COLLIDER_SCRATCH.get();
-                if (physics.writeMovementColliderBoxes(config, boxes)) {
-                    float[] breastBoxes = java.util.Arrays.copyOfRange(boxes,
-                            AnatomicaColliderLayout.BODY_BOX_VALUES,
-                            AnatomicaColliderLayout.SNAPSHOT_VALUES);
-                    FlexiCollisionBridge.updateSupplementalBoxes(uuid, breastBoxes);
-                } else {
-                    FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
+            float[] boxes = COLLIDER_SCRATCH.get();
+            if (physics.writeMovementColliderBoxes(config, boxes)) {
+                if (!movementCollisionEnabled) {
+                    AnatomicaColliderLayout.clearBreastBoxes(boxes, AnatomicaColliderLayout.BODY_BOX_VALUES);
                 }
+                FlexiCollisionBridge.updateSupplementalBoxes(uuid, boxes);
             } else {
                 FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
             }
