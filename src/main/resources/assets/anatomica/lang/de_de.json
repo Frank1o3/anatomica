@@ -102,8 +102,8 @@
     "tooltip.anatomica.uv_coordinate": "Passt eine Texturkoordinate der ausgewählten Fläche an (0–64).",
     "option.anatomica.solver_world_block_contacts": "Blockkontakt",
     "tooltip.anatomica.solver_world_block_contacts": "Prüft die Softbody-Knoten gegen Kollisionsformen naher Blöcke.",
-    "option.anatomica.solver_movement_colliders": "Spielerbewegung mit Teilkörper-Kollisionen",
-    "tooltip.anatomica.solver_movement_colliders": "Experimentell. Verwendet die posierten Körperteil- und Brustboxen für die Spielerbewegung statt der normalen Bewegungsbox.",
+    "option.anatomica.solver_movement_colliders": "Animierte Brust-Kollisionsschichten",
+    "tooltip.anatomica.solver_movement_colliders": "Benötigt FlexiCollision. Fügt animierte Brustboxen zu FlexiCollisions Bewegungs- und Zielkollisionen hinzu.",
     "command.anatomica.hitbox.set.success": "Hitbox-Skalierung für %s festgelegt: Breite %s und Höhe %s.",
     "command.anatomica.hitbox.reset.success": "Hitbox-Skalierung für %s zurückgesetzt.",
     "command.anatomica.hitbox.get.success": "Die Hitbox-Skalierung für %s beträgt Breite %s und Höhe %s."

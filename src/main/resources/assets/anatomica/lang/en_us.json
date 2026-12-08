@@ -102,8 +102,8 @@
     "tooltip.anatomica.uv_coordinate": "Adjusts one texture coordinate on the selected face (0–64).",
     "option.anatomica.solver_world_block_contacts": "World block contact",
     "tooltip.anatomica.solver_world_block_contacts": "Tests the soft-body nodes against nearby block collision shapes.",
-    "option.anatomica.solver_movement_colliders": "Part-based player movement collisions",
-    "tooltip.anatomica.solver_movement_colliders": "Experimental. Uses the posed body-part and bust boxes for player movement instead of the normal movement box.",
+    "option.anatomica.solver_movement_colliders": "Animated breast collision layers",
+    "tooltip.anatomica.solver_movement_colliders": "Requires FlexiCollision. Adds the animated breast-layer boxes to FlexiCollision's player movement and hit colliders.",
     "command.anatomica.hitbox.set.success": "Set %s's hitbox scale to width %s and height %s.",
     "command.anatomica.hitbox.reset.success": "Reset %s's hitbox scale to normal.",
     "command.anatomica.hitbox.get.success": "%s's hitbox scale is width %s and height %s."

@@ -102,8 +102,8 @@
     "tooltip.anatomica.uv_coordinate": "Règle une coordonnée de texture de la face sélectionnée (0–64).",
     "option.anatomica.solver_world_block_contacts": "Contact avec les blocs",
     "tooltip.anatomica.solver_world_block_contacts": "Teste les nœuds du corps souple contre les formes de collision des blocs proches.",
-    "option.anatomica.solver_movement_colliders": "Collisions de déplacement par parties du joueur",
-    "tooltip.anatomica.solver_movement_colliders": "Expérimental. Utilise les boîtes des parties animées et de la poitrine pour le déplacement au lieu de la boîte normale.",
+    "option.anatomica.solver_movement_colliders": "Couches de collision animées de la poitrine",
+    "tooltip.anatomica.solver_movement_colliders": "Nécessite FlexiCollision. Ajoute les boîtes animées de la poitrine aux collisions de déplacement et de ciblage FlexiCollision.",
     "command.anatomica.hitbox.set.success": "Échelle de hitbox de %s définie : largeur %s et hauteur %s.",
     "command.anatomica.hitbox.reset.success": "Échelle de hitbox de %s réinitialisée.",
     "command.anatomica.hitbox.get.success": "L’échelle de hitbox de %s est de largeur %s et hauteur %s."

@@ -102,8 +102,8 @@
     "tooltip.anatomica.uv_coordinate": "Ajusta una coordenada de textura de la cara seleccionada (0–64).",
     "option.anatomica.solver_world_block_contacts": "Contacto con bloques",
     "tooltip.anatomica.solver_world_block_contacts": "Comprueba los nodos del cuerpo flexible contra las formas de colisión de bloques cercanos.",
-    "option.anatomica.solver_movement_colliders": "Colisiones de movimiento por partes del jugador",
-    "tooltip.anatomica.solver_movement_colliders": "Experimental. Usa las cajas de las partes animadas y del busto para el movimiento del jugador en vez de la caja normal.",
+    "option.anatomica.solver_movement_colliders": "Capas de colisión animadas del busto",
+    "tooltip.anatomica.solver_movement_colliders": "Requiere FlexiCollision. Añade las cajas animadas del busto a las colisiones de movimiento y selección de FlexiCollision.",
     "command.anatomica.hitbox.set.success": "Escala de hitbox de %s establecida: ancho %s y alto %s.",
     "command.anatomica.hitbox.reset.success": "Se restableció la escala de hitbox de %s.",
     "command.anatomica.hitbox.get.success": "La escala de hitbox de %s es ancho %s y alto %s."
