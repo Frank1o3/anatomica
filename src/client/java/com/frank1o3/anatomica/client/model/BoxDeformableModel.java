@@ -4,6 +4,8 @@ import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.model.IDeformableModel;
 import com.frank1o3.anatomica.model.ModelVertex;
+import com.frank1o3.anatomica.model.NodeSkinning;
+import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.uv.UVDirection;
 import com.frank1o3.franklylib.Vec3;
 import net.minecraft.network.chat.Component;
@@ -116,5 +118,10 @@ public final class BoxDeformableModel implements IDeformableModel {
     @Override
     public float renderScale() {
         return 1.0f;
+    }
+
+    @Override
+    public Vec3[] deform(IPhysicsEngine engine, float targetScale, float depth) {
+        return NodeSkinning.skinAll(vertices, engine, targetScale, depth);
     }
 }

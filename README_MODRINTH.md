@@ -24,8 +24,9 @@ Anatomica is for **Minecraft 26.3 on Fabric**. Install:
 - Fabric API 0.168.0 or newer
 - Java 25 or newer
 - [FranklyLib 1.2.10 or newer](https://modrinth.com/mod/franklylib)
+- [FlexiCollision 0.1.3 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
 
-Put Anatomica and FranklyLib in your `mods` folder. The in-game player guide covers the customization tabs and UV editor in more detail: [Player Guide](https://github.com/Frank1o3/anatomica/blob/main/docs/player-guide.md).
+Put Anatomica and FranklyLib in your `mods` folder. Add FlexiCollision for its optional collision integration. The in-game player guide covers the customization tabs and UV editor in more detail: [Player Guide](https://github.com/Frank1o3/anatomica/blob/main/docs/player-guide.md).
 
 Anatomica is still being developed. Body shapes are built around Minecraft’s blocky player model, so the result can vary with skins, clothing layers, and armor. Feedback and screenshots are welcome in [GitHub issues](https://github.com/Frank1o3/anatomica/issues).
 

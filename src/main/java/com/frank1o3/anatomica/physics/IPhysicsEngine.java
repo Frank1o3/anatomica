@@ -48,11 +48,20 @@ public interface IPhysicsEngine {
      */
     Vec3 nodeRestPosition(int index);
 
+    default float nodeRestPositionX(int index) { return nodeRestPosition(index).x(); }
+    default float nodeRestPositionY(int index) { return nodeRestPosition(index).y(); }
+    default float nodeRestPositionZ(int index) { return nodeRestPosition(index).z(); }
+
     /**
      * Current simulated position of node {@code index}, as of the last
      * {@link #tick}.
      */
     Vec3 nodePosition(int index);
+
+    /** Primitive coordinate accessors for hot paths that must not allocate vectors. */
+    default float nodePositionX(int index) { return nodePosition(index).x(); }
+    default float nodePositionY(int index) { return nodePosition(index).y(); }
+    default float nodePositionZ(int index) { return nodePosition(index).z(); }
 
     /** Current simulated velocity of node {@code index}. */
     Vec3 nodeVelocity(int index);
@@ -75,6 +84,18 @@ public interface IPhysicsEngine {
      * {@link #interpolate}.
      */
     Vec3 interpolatedNodePosition(int index);
+
+    /** Primitive interpolated coordinates for mesh skinning and collision hot paths. */
+    default float interpolatedNodeX(int index) { return interpolatedNodePosition(index).x(); }
+    default float interpolatedNodeY(int index) { return interpolatedNodePosition(index).y(); }
+    default float interpolatedNodeZ(int index) { return interpolatedNodePosition(index).z(); }
+
+    /** True when this engine can accept positional world-contact corrections. */
+    default boolean supportsWorldContacts() { return false; }
+
+    /** Applies a non-bouncing positional contact correction to a dynamic node. */
+    default void correctNodeContact(int index, float dx, float dy, float dz,
+            float normalX, float normalY, float normalZ) { }
 
     /**
      * Applies an instantaneous impulse to the node(s) nearest {@code localPoint}.
@@ -99,5 +120,10 @@ public interface IPhysicsEngine {
      */
     default void applyNodeImpulse(int index, Vec3 impulse) {
         applyImpulse(nodeRestPosition(index), impulse);
+    }
+
+    /** Primitive overload so collision solvers can enqueue impulses without allocating a vector. */
+    default void applyNodeImpulse(int index, float x, float y, float z) {
+        applyNodeImpulse(index, new Vec3(x, y, z));
     }
 }

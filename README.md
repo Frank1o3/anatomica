@@ -16,11 +16,15 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 - Fabric Loader 0.20.1 or newer
 - Fabric API
 - Java 25 or newer
-- [FranklyLib](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
+- [FranklyLib 1.3.0 or newer](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
+- [FlexiCollision 0.1.3 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
+- [FlexiCollision](https://github.com/Frank1o3/FlexiCollision) is optional and recommended for articulated player collisions.
 
 ## Installation
 
-Install Fabric Loader and Fabric API for Minecraft 26.3. Download the Anatomica and FranklyLib `.jar` files from Modrinth or GitHub Releases, then put both in the instance's `mods` folder.
+Install Fabric Loader and Fabric API for Minecraft 26.3. Download the Anatomica and FranklyLib `.jar` files from Modrinth or GitHub Releases, then put both in the instance's `mods` folder. FlexiCollision is an optional, recommended collision backend; Anatomica continues to load without it.
+
+For local development, Gradle automatically uses a sibling `../franklylib` checkout when present, so changes to the library can be compiled here without publishing a Maven artifact first.
 
 ## Using Anatomica
 
@@ -35,6 +39,8 @@ The screen has five sections:
 - **UV / Texture:** adjust the texture coordinates for each face; reset them if needed.
 
 Changes are saved to `config/anatomica/players/<player-uuid>.json`. Each player manages their own settings. In multiplayer, clients need Anatomica installed to use the customization screen; the server synchronizes player settings to other clients.
+
+Server moderators can adjust the vanilla player hitbox with `/anatomica hitbox set <player> <width> <height>`, where width and height are multipliers from `0.25` to `4`. Use `/anatomica hitbox get <player>` to inspect the current values or `/anatomica hitbox reset <player>` to restore the default. The setting is synchronized and saved with the player.
 
 See the [player guide](https://github.com/Frank1o3/anatomica/blob/main/docs/player-guide.md) for more detail. Mod developers can register additional models and physics engines through the [Anatomica source](https://github.com/Frank1o3/anatomica).
 

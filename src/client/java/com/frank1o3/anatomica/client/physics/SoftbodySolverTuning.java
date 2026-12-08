@@ -14,9 +14,13 @@ import java.util.Properties;
 public final class SoftbodySolverTuning {
 
     public static final int MIN_SUBSTEPS = 1;
-    public static final int MAX_SUBSTEPS = 48;
+    public static final int MAX_SUBSTEPS = 64;
     public static final int MIN_CONSTRAINT_PASSES = 1;
-    public static final int MAX_CONSTRAINT_PASSES = 8;
+    public static final int MAX_CONSTRAINT_PASSES = 12;
+    public static final float MIN_REACTIVITY_SCALE = 0.0f;
+    public static final float MAX_REACTIVITY_SCALE = 2.0f;
+    public static final float MIN_ADAPTATION_RATE = 0.01f;
+    public static final float MAX_ADAPTATION_RATE = 0.5f;
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
             .resolve(Anatomica.MOD_ID)
@@ -25,6 +29,10 @@ public final class SoftbodySolverTuning {
     private static int standardSubsteps = AdvancedSoftbodySolverConfig.PHYSICS_ITERATIONS;
     private static int optimizedSubsteps = AdvancedSoftbodySolverConfig.OPTIMIZED_PHYSICS_ITERATIONS;
     private static int constraintPasses = 1;
+    private static float reactivityScale = AdvancedSoftbodySolverConfig.REACTIVITY_SCALE;
+    private static float adaptationRate = AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
+    private static boolean worldBlockContacts;
+    private static boolean movementColliders = true;
 
     static {
         load();
@@ -45,6 +53,17 @@ public final class SoftbodySolverTuning {
         return constraintPasses;
     }
 
+    public static float reactivityScale() {
+        return reactivityScale;
+    }
+
+    public static float adaptationRate() {
+        return adaptationRate;
+    }
+
+    public static boolean worldBlockContacts() { return worldBlockContacts; }
+    public static boolean movementColliders() { return movementColliders; }
+
     public static void setStandardSubsteps(int value) {
         standardSubsteps = clamp(value, MIN_SUBSTEPS, MAX_SUBSTEPS);
     }
@@ -57,11 +76,26 @@ public final class SoftbodySolverTuning {
         constraintPasses = clamp(value, MIN_CONSTRAINT_PASSES, MAX_CONSTRAINT_PASSES);
     }
 
+    public static void setReactivityScale(float value) {
+        reactivityScale = clamp(value, MIN_REACTIVITY_SCALE, MAX_REACTIVITY_SCALE);
+    }
+
+    public static void setAdaptationRate(float value) {
+        adaptationRate = clamp(value, MIN_ADAPTATION_RATE, MAX_ADAPTATION_RATE);
+    }
+
+    public static void setWorldBlockContacts(boolean value) { worldBlockContacts = value; }
+    public static void setMovementColliders(boolean value) { movementColliders = value; }
+
     public static void save() {
         Properties values = new Properties();
         values.setProperty("standard_substeps", Integer.toString(standardSubsteps));
         values.setProperty("optimized_substeps", Integer.toString(optimizedSubsteps));
         values.setProperty("constraint_passes", Integer.toString(constraintPasses));
+        values.setProperty("reactivity_scale", Float.toString(reactivityScale));
+        values.setProperty("adaptation_rate", Float.toString(adaptationRate));
+        values.setProperty("world_block_contacts", Boolean.toString(worldBlockContacts));
+        values.setProperty("movement_colliders", Boolean.toString(movementColliders));
         try {
             Files.createDirectories(FILE.getParent());
             try (Writer writer = Files.newBufferedWriter(FILE)) {
@@ -95,6 +129,14 @@ public final class SoftbodySolverTuning {
                     MIN_SUBSTEPS, MAX_SUBSTEPS);
             constraintPasses = parse(values, "constraint_passes", constraintPasses,
                     MIN_CONSTRAINT_PASSES, MAX_CONSTRAINT_PASSES);
+            reactivityScale = parseFloat(values, "reactivity_scale", reactivityScale,
+                    MIN_REACTIVITY_SCALE, MAX_REACTIVITY_SCALE);
+            adaptationRate = parseFloat(values, "adaptation_rate", adaptationRate,
+                    MIN_ADAPTATION_RATE, MAX_ADAPTATION_RATE);
+            worldBlockContacts = Boolean.parseBoolean(values.getProperty("world_block_contacts", "false"));
+            // Keep the new player movement override opt-in; world-contact soft-body
+            // physics remains independently usable and existing configs stay stable.
+            movementColliders = Boolean.parseBoolean(values.getProperty("movement_colliders", "true"));
         } catch (IOException exception) {
             Anatomica.LOGGER.error("Could not load soft-body solver tuning", exception);
         }
@@ -109,7 +151,21 @@ public final class SoftbodySolverTuning {
         }
     }
 
+    private static float parseFloat(Properties values, String key, float fallback, float min, float max) {
+        try {
+            return clamp(Float.parseFloat(values.getProperty(key, Float.toString(fallback))), min, max);
+        } catch (NumberFormatException exception) {
+            Anatomica.LOGGER.warn("Invalid '{}' in soft-body solver tuning; using {}", key, fallback);
+            return fallback;
+        }
+    }
+
     private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(value, max));
+    }
+
+    private static float clamp(float value, float min, float max) {
+        if (!Float.isFinite(value)) return min;
         return Math.max(min, Math.min(value, max));
     }
 

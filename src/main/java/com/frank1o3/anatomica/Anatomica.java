@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica;
 
 import com.frank1o3.anatomica.networking.AnatomicaNetworking;
+import com.frank1o3.anatomica.command.AnatomicaCommands;
 
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -17,6 +18,7 @@ public class Anatomica implements ModInitializer {
 
         AnatomicaSounds.register();
         AnatomicaNetworking.registerCommon();
+        AnatomicaCommands.register();
     }
 
     public static Identifier id(String path) {

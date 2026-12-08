@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.data.ServerEntityBodyData;
+import com.frank1o3.anatomica.physics.AnatomicaMovementColliders;
 
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -21,6 +22,7 @@ public final class AnatomicaNetworking {
     /** Minimum time between accepted uploads from a single player. */
     private static final long MIN_UPLOAD_INTERVAL_NANOS = 250_000_000L;
     private static final Map<UUID, Long> LAST_UPLOAD_TIME = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_COLLIDER_SYNC_TIME = new ConcurrentHashMap<>();
 
     private AnatomicaNetworking() {
     }
@@ -28,9 +30,19 @@ public final class AnatomicaNetworking {
     public static void registerCommon() {
         PayloadTypeRegistry.serverboundPlay().register(BodySyncUploadPacket.TYPE, BodySyncUploadPacket.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BodySyncPacket.TYPE, BodySyncPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlayerColliderSyncPacket.TYPE, PlayerColliderSyncPacket.CODEC);
 
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                removePlayerState(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            UUID uuid = handler.player.getUUID();
+            removePlayerState(uuid);
+            AnatomicaMovementColliders.unregister(handler.player, uuid);
+            LAST_COLLIDER_SYNC_TIME.remove(uuid);
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.player;
+            AnatomicaMovementColliders.unregister(player, player.getUUID());
+        });
 
         ServerPlayNetworking.registerGlobalReceiver(BodySyncUploadPacket.TYPE, (payload, context) -> {
             ServerPlayer sender = context.player();
@@ -51,7 +63,24 @@ public final class AnatomicaNetworking {
             }
 
             ServerEntityBodyData.get(sender.level().getServer()).put(uuid, payload.data());
+            if (!hasBreasts(payload.data())) AnatomicaMovementColliders.unregister(sender, uuid);
             broadcastToTrackingPlayers(sender, new BodySyncPacket(uuid, payload.data()));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(PlayerColliderSyncPacket.TYPE, (payload, context) -> {
+            ServerPlayer sender = context.player();
+            UUID uuid = sender.getUUID();
+            if (isColliderSyncRateLimited(uuid)) return;
+            if (!payload.enabled()) {
+                AnatomicaMovementColliders.unregister(sender, uuid);
+                return;
+            }
+            float[] boxes = payload.boxes();
+            if (!AnatomicaMovementColliders.validMovementBoxes(boxes)) return;
+            ServerEntityBodyData data = ServerEntityBodyData.get(sender.level().getServer());
+            if (!data.has(uuid) || !hasBreasts(data.get(uuid))) return;
+            AnatomicaMovementColliders.updateMovementBoxes(uuid, boxes);
+            AnatomicaMovementColliders.register(sender, uuid);
         });
 
         registerStartTrackingHook((trackedEntity, observer) -> {
@@ -74,6 +103,10 @@ public final class AnatomicaNetworking {
         LAST_UPLOAD_TIME.remove(uuid);
     }
 
+    private static boolean hasBreasts(BodySyncData data) {
+        return "female".equals(data.genderId()) && data.breastsEnabled();
+    }
+
     private static boolean isRateLimited(UUID uuid) {
         long now = System.nanoTime();
         Long last = LAST_UPLOAD_TIME.get(uuid);
@@ -82,6 +115,12 @@ public final class AnatomicaNetworking {
         }
         LAST_UPLOAD_TIME.put(uuid, now);
         return false;
+    }
+
+    private static boolean isColliderSyncRateLimited(UUID uuid) {
+        long now = System.nanoTime();
+        Long last = LAST_COLLIDER_SYNC_TIME.put(uuid, now);
+        return last != null && now - last < 15_000_000L;
     }
 
     /**

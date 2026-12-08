@@ -62,9 +62,13 @@
     "option.anatomica.solver_standard_substeps": "Subpasos estándar por tick",
     "option.anatomica.solver_optimized_substeps": "Subpasos SIMD por tick",
     "option.anatomica.solver_constraint_passes": "Pasadas de restricciones por subpaso",
+    "option.anatomica.solver_reactivity_scale": "Reactividad del solver avanzado",
+    "option.anatomica.solver_adaptation_rate": "Adaptación del amortiguamiento avanzado",
     "tooltip.anatomica.solver_standard_substeps": "Controla los subpasos de los motores escalares estándar y avanzado.",
     "tooltip.anatomica.solver_optimized_substeps": "Controla los subpasos del motor SIMD optimizado.",
     "tooltip.anatomica.solver_constraint_passes": "Más pasadas pueden mejorar la precisión y aumentar el uso de CPU.",
+    "tooltip.anatomica.solver_reactivity_scale": "Ajusta las fuerzas causadas por el movimiento en el solver avanzado.",
+    "tooltip.anatomica.solver_adaptation_rate": "Controla la rapidez con que el amortiguamiento adaptativo responde al movimiento.",
     "physics.anatomica.softbody": "Física de cuerpo blando",
     "physics.anatomica.advanced_softbody": "Física avanzada de cuerpo blando",
     "physics.anatomica.advanced_softbody_simd": "Física avanzada de cuerpo blando (SIMD)",
@@ -95,5 +99,12 @@
     "tooltip.anatomica.motion_response": "Define la rapidez de respuesta de la física al movimiento.",
     "tooltip.anatomica.physics_damping": "Controla cuánto tarda en detenerse el movimiento.",
     "tooltip.anatomica.sag_strength": "Ajusta la fuerza que tira del busto hacia abajo.",
-    "tooltip.anatomica.uv_coordinate": "Ajusta una coordenada de textura de la cara seleccionada (0–64)."
+    "tooltip.anatomica.uv_coordinate": "Ajusta una coordenada de textura de la cara seleccionada (0–64).",
+    "option.anatomica.solver_world_block_contacts": "Contacto con bloques",
+    "tooltip.anatomica.solver_world_block_contacts": "Comprueba los nodos del cuerpo flexible contra las formas de colisión de bloques cercanos.",
+    "option.anatomica.solver_movement_colliders": "Colisiones de movimiento por partes del jugador",
+    "tooltip.anatomica.solver_movement_colliders": "Experimental. Usa las cajas de las partes animadas y del busto para el movimiento del jugador en vez de la caja normal.",
+    "command.anatomica.hitbox.set.success": "Escala de hitbox de %s establecida: ancho %s y alto %s.",
+    "command.anatomica.hitbox.reset.success": "Se restableció la escala de hitbox de %s.",
+    "command.anatomica.hitbox.get.success": "La escala de hitbox de %s es ancho %s y alto %s."
 }

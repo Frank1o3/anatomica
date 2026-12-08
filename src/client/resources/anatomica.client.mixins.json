@@ -8,6 +8,7 @@
 		"ModelPartMixin",
 		"PlayerModelMixin",
 		"PlayerHurtSoundMixin",
+		"accessors.ModelPartAccessor",
 		"accessors.LivingEntityRendererAccessor"
 	],
 	"injectors": {

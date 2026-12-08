@@ -62,9 +62,13 @@
     "option.anatomica.solver_standard_substeps": "Standard substeps per tick",
     "option.anatomica.solver_optimized_substeps": "SIMD substeps per tick",
     "option.anatomica.solver_constraint_passes": "Constraint passes per substep",
+    "option.anatomica.solver_reactivity_scale": "Advanced solver reactivity",
+    "option.anatomica.solver_adaptation_rate": "Advanced damping adaptation rate",
     "tooltip.anatomica.solver_standard_substeps": "Controls substeps for the standard and advanced scalar solvers.",
     "tooltip.anatomica.solver_optimized_substeps": "Controls substeps for the optimized SIMD solver.",
     "tooltip.anatomica.solver_constraint_passes": "More passes can improve constraint precision and increase CPU cost.",
+    "tooltip.anatomica.solver_reactivity_scale": "Scales movement-driven forces in the advanced solver. Higher values react more strongly.",
+    "tooltip.anatomica.solver_adaptation_rate": "Controls how quickly adaptive damping responds to changes in motion.",
     "physics.anatomica.softbody": "Softbody Physics",
     "physics.anatomica.advanced_softbody": "Advanced Softbody Physics",
     "physics.anatomica.advanced_softbody_simd": "Advanced Softbody Physics (SIMD)",
@@ -95,5 +99,12 @@
     "tooltip.anatomica.motion_response": "Sets how quickly physics responds to movement.",
     "tooltip.anatomica.physics_damping": "Controls how quickly movement settles down.",
     "tooltip.anatomica.sag_strength": "Adjusts the downward pull on the meshes.",
-    "tooltip.anatomica.uv_coordinate": "Adjusts one texture coordinate on the selected face (0–64)."
+    "tooltip.anatomica.uv_coordinate": "Adjusts one texture coordinate on the selected face (0–64).",
+    "option.anatomica.solver_world_block_contacts": "World block contact",
+    "tooltip.anatomica.solver_world_block_contacts": "Tests the soft-body nodes against nearby block collision shapes.",
+    "option.anatomica.solver_movement_colliders": "Part-based player movement collisions",
+    "tooltip.anatomica.solver_movement_colliders": "Experimental. Uses the posed body-part and bust boxes for player movement instead of the normal movement box.",
+    "command.anatomica.hitbox.set.success": "Set %s's hitbox scale to width %s and height %s.",
+    "command.anatomica.hitbox.reset.success": "Reset %s's hitbox scale to normal.",
+    "command.anatomica.hitbox.get.success": "%s's hitbox scale is width %s and height %s."
 }

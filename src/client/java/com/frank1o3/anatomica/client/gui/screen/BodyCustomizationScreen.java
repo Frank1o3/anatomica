@@ -259,6 +259,28 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     }
 
     private void initSolverTab(int x, int y) {
+        addRenderableWidget(FranklyCheckbox.builder()
+                .bounds(x, y, 14, 14)
+                .label(Component.translatable("option.anatomica.solver_world_block_contacts"))
+                .checked(SoftbodySolverTuning.worldBlockContacts())
+                .onToggle(value -> {
+                    SoftbodySolverTuning.setWorldBlockContacts(value);
+                    SoftbodySolverTuning.save();
+                })
+                .style(CONTROL_STYLE)
+                .build());
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(FranklyCheckbox.builder()
+                .bounds(x, y, 14, 14)
+                .label(Component.translatable("option.anatomica.solver_movement_colliders"))
+                .checked(SoftbodySolverTuning.movementColliders())
+                .onToggle(value -> {
+                    SoftbodySolverTuning.setMovementColliders(value);
+                    SoftbodySolverTuning.save();
+                })
+                .style(CONTROL_STYLE)
+                .build());
+        y += ROW_HEIGHT + 8;
         addRenderableWidget(solverSlider("solver_standard_substeps", x, y,
                 SoftbodySolverTuning.standardSubsteps(), SoftbodySolverTuning.MIN_SUBSTEPS,
                 SoftbodySolverTuning.MAX_SUBSTEPS, SoftbodySolverTuning::setStandardSubsteps));
@@ -270,6 +292,14 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
         addRenderableWidget(solverSlider("solver_constraint_passes", x, y,
                 SoftbodySolverTuning.constraintPasses(), SoftbodySolverTuning.MIN_CONSTRAINT_PASSES,
                 SoftbodySolverTuning.MAX_CONSTRAINT_PASSES, SoftbodySolverTuning::setConstraintPasses));
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(solverFloatSlider("solver_reactivity_scale", x, y,
+                SoftbodySolverTuning.reactivityScale(), SoftbodySolverTuning.MIN_REACTIVITY_SCALE,
+                SoftbodySolverTuning.MAX_REACTIVITY_SCALE, SoftbodySolverTuning::setReactivityScale));
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(solverFloatSlider("solver_adaptation_rate", x, y,
+                SoftbodySolverTuning.adaptationRate(), SoftbodySolverTuning.MIN_ADAPTATION_RATE,
+                SoftbodySolverTuning.MAX_ADAPTATION_RATE, SoftbodySolverTuning::setAdaptationRate));
         addDoneButton();
     }
 
@@ -286,6 +316,26 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .onValueChanged(value -> setter.accept(value.intValue()))
                 .onValueCommitted(value -> {
                     setter.accept(value.intValue());
+                    SoftbodySolverTuning.save();
+                })
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build();
+    }
+
+    private FranklySlider solverFloatSlider(String key, int x, int y, float initial, float min, float max,
+            Consumer<Float> setter) {
+        return FranklySlider.builder()
+                .bounds(x, y, contentWidth(), 20)
+                .range(min, max)
+                .step(0.01)
+                .initialValue(initial)
+                .label(Component.translatable("option.anatomica." + key))
+                .tooltip(Component.translatable("tooltip.anatomica." + key))
+                .formatterString(value -> String.format(java.util.Locale.ROOT, "%.2f", value))
+                .onValueChanged(value -> setter.accept(value.floatValue()))
+                .onValueCommitted(value -> {
+                    setter.accept(value.floatValue());
                     SoftbodySolverTuning.save();
                 })
                 .style(CONTROL_STYLE)

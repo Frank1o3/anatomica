@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.client.render;
 
 import com.frank1o3.anatomica.client.data.EntityBodyData;
+import com.frank1o3.anatomica.client.mixin.accessors.ModelPartAccessor;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.config.Gender;
@@ -10,7 +11,6 @@ import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.franklylib.Mesh;
 import com.frank1o3.franklylib.Vec3;
-import com.frank1o3.franklylib.client.render.AttachmentPoint;
 import com.frank1o3.franklylib.client.render.CustomGeometryRenderCommand;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -32,9 +32,10 @@ import org.joml.Vector4f;
 public final class BodyShapeAttachment {
     public static final byte NONE = 0, BODY = 1, JACKET = 2,
             RIGHT_LEG = 3, LEFT_LEG = 4, RIGHT_PANTS = 5, LEFT_PANTS = 6,
-            RIGHT_ARM = 7, LEFT_ARM = 8;
+            RIGHT_ARM = 7, LEFT_ARM = 8, HEAD = 9;
     private static final float STEP = 0.125f;
     private static final Map<net.minecraft.resources.Identifier, IDeformableModel> MODELS = new ConcurrentHashMap<>();
+    private static final ThreadLocal<float[]> MOVEMENT_MATRIX = ThreadLocal.withInitial(() -> new float[16]);
     private final boolean armorModel;
     private final boolean armorLeggings;
     private IBodyConfig config;
@@ -49,6 +50,7 @@ public final class BodyShapeAttachment {
 
     public static BodyShapeAttachment attach(PlayerModel model) {
         BodyShapeAttachment attachment = new BodyShapeAttachment(false);
+        ((IAnatomicaModelPart) (Object) model.head).anatomica$attach(attachment, HEAD);
         ((IAnatomicaModelPart) (Object) model.body).anatomica$attach(attachment, BODY);
         ((IAnatomicaModelPart) (Object) model.jacket).anatomica$attach(attachment, JACKET);
         ((IAnatomicaModelPart) (Object) model.rightLeg).anatomica$attach(attachment, RIGHT_LEG);
@@ -106,6 +108,81 @@ public final class BodyShapeAttachment {
     public void captureArmPose(byte role, float xRot, float yRot, float zRot, float x, float y, float z) {
         if (armorModel || (role != LEFT_ARM && role != RIGHT_ARM) || uuid == null || config == null) return;
         ClientBodyPhysics.get(uuid).captureArmPose(role == LEFT_ARM, xRot, yRot, zRot, x, y, z);
+    }
+
+    /** Captures a rendered part's bounds in the entity-yaw-local frame. */
+    public void captureMovementPart(byte role, net.minecraft.client.model.geom.ModelPart part, PoseStack.Pose pose) {
+        if (armorModel || uuid == null || config == null
+                || role == JACKET || role == RIGHT_PANTS || role == LEFT_PANTS) return;
+        int index = switch (role) {
+            case BODY -> 1;
+            case HEAD -> 2;
+            case LEFT_ARM -> 3;
+            case RIGHT_ARM -> 4;
+            case LEFT_LEG -> 5;
+            case RIGHT_LEG -> 6;
+            default -> -1;
+        };
+        if (index < 0) return;
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        var player = level.getPlayerByUUID(uuid);
+        if (player == null) return;
+
+        float minX, minY, minZ, maxX, maxY, maxZ;
+        if (role == BODY) {
+            float halfWidth = (4.0f + config.hips() * 0.7f) / 16.0f;
+            // The torso cuboid runs from y=-12 to 0 relative to the body pivot.
+            // Transform these part-local bounds with the captured pose just like
+            // the head and limbs so rotation and the renderer's vertical pivot apply.
+            minX = -halfWidth; maxX = halfWidth; minY = -0.75f; maxY = 0.0f;
+            minZ = -2.0f / 16.0f;
+            maxZ = (2.0f + config.seatDepth() * 0.8f
+                    + (config.hips() + config.thighShape()) * 0.25f) / 16.0f;
+        } else {
+            var cubes = ((ModelPartAccessor) (Object) part).anatomica$cubes();
+            if (cubes.isEmpty()) return;
+            minX = minY = minZ = Float.POSITIVE_INFINITY;
+            maxX = maxY = maxZ = Float.NEGATIVE_INFINITY;
+            for (var cube : cubes) {
+                minX = Math.min(minX, cube.minX / 16.0f); minY = Math.min(minY, cube.minY / 16.0f);
+                minZ = Math.min(minZ, cube.minZ / 16.0f); maxX = Math.max(maxX, cube.maxX / 16.0f);
+                maxY = Math.max(maxY, cube.maxY / 16.0f); maxZ = Math.max(maxZ, cube.maxZ / 16.0f);
+            }
+        }
+
+        float[] matrix = MOVEMENT_MATRIX.get();
+        pose.pose().get(matrix);
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        // PoseStack contains interpolated render translation/rotation. Remove that
+        // exact render origin here; the collision provider reapplies the current
+        // entity position and body yaw on both client and server.
+        AvatarRenderState renderState = currentState;
+        float yaw = -renderState.bodyRot * ((float) Math.PI / 180.0f);
+        float cos = (float) Math.cos(yaw), sin = (float) Math.sin(yaw);
+        float localMinX = Float.POSITIVE_INFINITY, localMinY = Float.POSITIVE_INFINITY, localMinZ = Float.POSITIVE_INFINITY;
+        float localMaxX = Float.NEGATIVE_INFINITY, localMaxY = Float.NEGATIVE_INFINITY, localMaxZ = Float.NEGATIVE_INFINITY;
+        for (int corner = 0; corner < 8; corner++) {
+            float x = (corner & 1) == 0 ? minX : maxX;
+            float y = (corner & 2) == 0 ? minY : maxY;
+            float z = (corner & 4) == 0 ? minZ : maxZ;
+            float worldX = matrix[12] + (float) camera.x + matrix[0] * x + matrix[4] * y + matrix[8] * z;
+            float worldY = matrix[13] + (float) camera.y + matrix[1] * x + matrix[5] * y + matrix[9] * z;
+            float worldZ = matrix[14] + (float) camera.z + matrix[2] * x + matrix[6] * y + matrix[10] * z;
+            float dx = worldX - (float) renderState.x, dz = worldZ - (float) renderState.z;
+            float localX = dx * cos - dz * sin, localZ = dx * sin + dz * cos;
+            // LivingEntityRenderer turns the model by 180 degrees before drawing it.
+            // Remove that model-facing flip so the collision provider's entity-yaw
+            // transform places the bust and limbs on the same side as the mesh.
+            localX = -localX;
+            localZ = -localZ;
+            float localY = worldY - (float) renderState.y;
+            localMinX = Math.min(localMinX, localX); localMaxX = Math.max(localMaxX, localX);
+            localMinY = Math.min(localMinY, localY); localMaxY = Math.max(localMaxY, localY);
+            localMinZ = Math.min(localMinZ, localZ); localMaxZ = Math.max(localMaxZ, localZ);
+        }
+        ClientBodyPhysics.get(uuid).captureMovementBodyBox(index,
+                localMinX, localMinY, localMinZ, localMaxX, localMaxY, localMaxZ);
     }
 
     public boolean render(byte role, PoseStack.Pose pose, VertexConsumer consumer,
@@ -172,6 +249,11 @@ public final class BodyShapeAttachment {
         if (model == null) return;
         ClientBodyPhysics physics = ClientBodyPhysics.get(uuid);
         physics.ensureEngines(shape);
+        if (!armorModel) {
+            var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+            physics.captureWorldPose(pose.pose(), camera.x, camera.y, camera.z,
+                    currentState.x, currentState.y, currentState.z, currentState.bodyRot);
+        }
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
         renderBreast(model, pose, consumer, light, overlay, color, shape, physics.leftEngine(), -1, partialTick);
         renderBreast(model, pose, consumer, light, overlay, color, shape, physics.rightEngine(), 1, partialTick);
@@ -186,19 +268,13 @@ public final class BodyShapeAttachment {
         boolean wearingChestArmor = usesInArmorPhysicsPath();
         IPhysicsEngine renderEngine = wearingChestArmor && !shape.armorPhysicsEnabled() ? null : engine;
         Vec3[] positions = new BoundMeshDeformer(model, renderEngine, shape.size()).deform(mesh, partialTick);
-        AttachmentPoint point = BodyAttachmentMath.forBreastSide(shape, side);
         float armorSurfaceOffset = armorModel ? 0.015f : 0.0f;
-        float sideSign = -Math.signum((float) side);
-        float radians = point.localRotationEuler().y();
-        float sin = (float) Math.sin(radians), cos = (float) Math.cos(radians);
+        float[] transformed = new float[3];
         for (int i = 0; i < positions.length; i++) {
             Vec3 p = positions[i];
-            float yPixels = (BodyAttachmentMath.BASE_Y_OFFSET + shape.offsetY() + p.y()) * 16.0f;
-            float widthRatio = torsoWidthRatio(yPixels, shape);
-            float centerX = shape.offsetX() + sideSign * (BodyAttachmentMath.SIDE_X_OFFSET + shape.spread()) * widthRatio;
-            positions[i] = new Vec3(centerX + (p.x()*cos + p.z()*sin) * widthRatio,
-                    point.localOffset().y() + p.y(),
-                    point.localOffset().z() - p.x()*sin + p.z()*cos - armorSurfaceOffset);
+            BodyAttachmentMath.transformBreastPoint(shape, side, p.x(), p.y(), p.z(),
+                    armorSurfaceOffset, transformed, 0);
+            positions[i] = new Vec3(transformed[0], transformed[1], transformed[2]);
         }
         new CustomGeometryRenderCommand(mesh, positions, light, overlay, color).render(pose, consumer);
     }
@@ -207,16 +283,6 @@ public final class BodyShapeAttachment {
         return currentState != null
                 && !currentState.chestEquipment.isEmpty()
                 && !currentState.chestEquipment.is(Items.ELYTRA);
-    }
-
-    private static float smooth(float x) { float t=Math.max(0,Math.min(1,x)); return t*t*(3-2*t); }
-
-    /** Matches every point on the breast root to the torso's waist/hip profile. */
-    private static float torsoWidthRatio(float yPixels, IBodyConfig shape) {
-        float waist = MeshEmitter.curve(yPixels, 7.5f, 4.0f) * shape.waist() * 1.35f;
-        float hipStart = 6.0f + shape.hipCurveStart() * 4.0f;
-        float hips = smooth((yPixels - hipStart) / (12.0f - hipStart)) * shape.hips() * 0.7f;
-        return Math.max(0.5f, (4.0f - waist + hips) / 4.0f);
     }
 
     private static final class MeshEmitter {

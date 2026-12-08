@@ -2,7 +2,6 @@ package com.frank1o3.anatomica.client.physics;
 
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ACTIVITY_BLEND;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ACCELERATION_FILTER;
-import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTIVE_ACTIVITY_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTIVE_BASELINE_MAX;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.ADAPTIVE_BASELINE_MIN;
@@ -31,7 +30,6 @@ import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PBD_COMPLIANCE_BASE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.PBD_COMPLIANCE_SOFTNESS;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.POSE_IMPULSE_SCALE;
-import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.REACTIVITY_SCALE;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.RECONSTRUCTION_BLEND;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.REFERENCE_TICK_DELTA;
 import static com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig.SPECIAL_MOVEMENT_FORCE_SCALE;
@@ -791,29 +789,29 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
              */
             forceX[i] += -acceleration.x()
                     * mass
-                    * REACTIVITY_SCALE
+                    * SoftbodySolverTuning.reactivityScale()
                     * bounce
                     * zFactor;
             forceY[i] += VERTICAL_RESPONSE_SIGN * verticalAcceleration
                     * mass
-                    * REACTIVITY_SCALE
+                    * SoftbodySolverTuning.reactivityScale()
                     * bounce
                     * zFactor;
             forceY[i] += VERTICAL_RESPONSE_SIGN * verticalMotion
                     * mass
-                    * REACTIVITY_SCALE
+                    * SoftbodySolverTuning.reactivityScale()
                     * bounce
                     * VERTICAL_MOTION_RESPONSE
                     * zFactor;
             // Walking drives only the free nodes; the torso attachment layer stays pinned.
             forceY[i] -= state.walkAccelerationY()
                     * mass
-                    * REACTIVITY_SCALE
+                    * SoftbodySolverTuning.reactivityScale()
                     * bounce
                     * zFactor;
             forceZ[i] += -acceleration.z()
                     * mass
-                    * REACTIVITY_SCALE
+                    * SoftbodySolverTuning.reactivityScale()
                     * bounce
                     * FORWARD_REACTION_SCALE
                     * zFactor;
@@ -1315,7 +1313,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         /*
          * Critically, the parameter changes gradually.
          */
-        final float adaptationRate = ADAPTATION_RATE;
+        final float adaptationRate = SoftbodySolverTuning.adaptationRate();
         dynamicDamping = Mth.lerp(
                 adaptationRate,
                 dynamicDamping,
@@ -1456,12 +1454,17 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
 
     @Override
     public void applyNodeImpulse(int index, Vec3 impulse) {
+        applyNodeImpulse(index, impulse.x(), impulse.y(), impulse.z());
+    }
+
+    @Override
+    public void applyNodeImpulse(int index, float x, float y, float z) {
         if (index < 0 || index >= posX.length || layout.fixed()[index]) {
             return;
         }
-        impulseX[index] += impulse.x();
-        impulseY[index] += impulse.y();
-        impulseZ[index] += impulse.z();
+        impulseX[index] += x;
+        impulseY[index] += y;
+        impulseZ[index] += z;
     }
 
     /*
@@ -1626,6 +1629,10 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         return layout.restPositions()[index];
     }
 
+    @Override public float nodeRestPositionX(int index) { return layout.restPositions()[index].x(); }
+    @Override public float nodeRestPositionY(int index) { return layout.restPositions()[index].y(); }
+    @Override public float nodeRestPositionZ(int index) { return layout.restPositions()[index].z(); }
+
     @Override
     public Vec3 nodePosition(
             int index) {
@@ -1634,6 +1641,10 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
                 posY[index],
                 posZ[index]);
     }
+
+    @Override public float nodePositionX(int index) { return posX[index]; }
+    @Override public float nodePositionY(int index) { return posY[index]; }
+    @Override public float nodePositionZ(int index) { return posZ[index]; }
 
     @Override
     public Vec3 nodeVelocity(
@@ -1648,6 +1659,22 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
     public boolean isNodeFixed(
             int index) {
         return layout.fixed()[index];
+    }
+
+    @Override public boolean supportsWorldContacts() { return true; }
+
+    @Override
+    public void correctNodeContact(int index, float dx, float dy, float dz,
+            float normalX, float normalY, float normalZ) {
+        if (layout.fixed()[index]) return;
+        posX[index] += dx; posY[index] += dy; posZ[index] += dz;
+        prevPosX[index] += dx; prevPosY[index] += dy; prevPosZ[index] += dz;
+        stepPrevPosX[index] += dx; stepPrevPosY[index] += dy; stepPrevPosZ[index] += dz;
+        interpX[index] += dx; interpY[index] += dy; interpZ[index] += dz;
+        float vn = velX[index] * normalX + velY[index] * normalY + velZ[index] * normalZ;
+        if (vn < 0.0f) {
+            velX[index] -= vn * normalX; velY[index] -= vn * normalY; velZ[index] -= vn * normalZ;
+        }
     }
 
     @Override
@@ -1683,6 +1710,10 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
                 interpY[index],
                 interpZ[index]);
     }
+
+    @Override public float interpolatedNodeX(int index) { return interpX[index]; }
+    @Override public float interpolatedNodeY(int index) { return interpY[index]; }
+    @Override public float interpolatedNodeZ(int index) { return interpZ[index]; }
 
     private static float lerp(
             float from,

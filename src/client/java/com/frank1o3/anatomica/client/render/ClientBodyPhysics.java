@@ -4,10 +4,15 @@ import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.anatomica.physics.PhysicsEngineFactory;
+import com.frank1o3.anatomica.physics.AnatomicaMovementColliders;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
+import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
+import com.frank1o3.anatomica.client.physics.WorldBlockContactResolver;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.franklylib.Vec3;
+import net.minecraft.world.level.Level;
+import org.joml.Matrix4f;
 
 import java.util.Map;
 import java.util.Set;
@@ -46,6 +51,17 @@ public final class ClientBodyPhysics {
     private float pendingTorsoX;
     private float pendingTorsoY;
     private float pendingTorsoZ;
+    private final float[] bodyPoseMatrix = new float[16];
+    private double bodyPoseCameraX;
+    private double bodyPoseCameraY;
+    private double bodyPoseCameraZ;
+    private double bodyPoseRenderX;
+    private double bodyPoseRenderY;
+    private double bodyPoseRenderZ;
+    private float bodyPoseRenderYaw;
+    private boolean hasWorldPose;
+    private final float[] movementBodyBoxes = new float[AnatomicaMovementColliders.BODY_BOX_VALUES];
+    private final boolean[] hasMovementBodyBox = new boolean[AnatomicaMovementColliders.BODY_BOX_COUNT];
     private volatile ArmCapsule leftArmPose;
     private volatile ArmCapsule rightArmPose;
     private ArmCapsule previousLeftArmPose;
@@ -85,7 +101,7 @@ public final class ClientBodyPhysics {
      * Advances the owned engine(s) by one tick.
      * Call once per client entity tick.
      */
-    public void tick(float deltaTime, LivingEntityLike entity, IBodyConfig config) {
+    public void tick(float deltaTime, LivingEntityLike entity, IBodyConfig config, Level level) {
         ensureEngines(config);
         applyTorsoMotion();
         if (config.physicsEnabled()) {
@@ -99,9 +115,82 @@ public final class ClientBodyPhysics {
         }
         if (leftEngine != null) leftEngine.tick(deltaTime, entity, config);
         if (currentIndependentSides && rightEngine != null) rightEngine.tick(deltaTime, entity, config);
+        if (config.physicsEnabled() && SoftbodySolverTuning.worldBlockContacts()) {
+            resolveWorldContacts(level, config);
+        }
         if (config.physicsEnabled() && currentIndependentSides && leftEngine != null && rightEngine != null) {
             resolveSideContacts(config);
         }
+    }
+
+    private void resolveWorldContacts(Level level, IBodyConfig config) {
+        if (!hasWorldPose) return;
+        if (leftEngine != null) {
+            WorldBlockContactResolver.resolve(level, leftEngine, config, -1, bodyPoseMatrix,
+                    bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ, false);
+        }
+        if (currentIndependentSides && rightEngine != null) {
+            WorldBlockContactResolver.resolve(level, rightEngine, config, 1, bodyPoseMatrix,
+                    bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ, false);
+        } else if (leftEngine != null) {
+            WorldBlockContactResolver.resolve(level, leftEngine, config, 1, bodyPoseMatrix,
+                    bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ, true);
+        }
+    }
+
+    /** Captures dynamic layer bounds in the player's yaw-local frame for local prediction and server sync. */
+    public boolean writeMovementColliderBoxes(IBodyConfig config, float[] output) {
+        if (output.length != AnatomicaMovementColliders.MOVEMENT_BOX_VALUES) return false;
+        AnatomicaMovementColliders.writeDefaultBodyBoxes(output, 0);
+        for (int i = 0; i < hasMovementBodyBox.length; i++) {
+            if (hasMovementBodyBox[i]) {
+                System.arraycopy(movementBodyBoxes, i * AnatomicaMovementColliders.BOX_COMPONENTS,
+                        output, i * AnatomicaMovementColliders.BOX_COMPONENTS, AnatomicaMovementColliders.BOX_COMPONENTS);
+            }
+        }
+        int breastOffset = AnatomicaMovementColliders.BODY_BOX_VALUES;
+        if (config.gender() != com.frank1o3.anatomica.config.Gender.FEMALE || !config.breastsEnabled()) {
+            AnatomicaMovementColliders.clearBreastBoxes(output, breastOffset);
+            return true;
+        }
+        if (!hasWorldPose || leftEngine == null) {
+            AnatomicaMovementColliders.writeDefaultBreastBoxes(output, breastOffset);
+            return true;
+        }
+        IPhysicsEngine left = leftEngine;
+        if (!WorldBlockContactResolver.writeLayerBounds(left, config, -1, false,
+                bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
+                bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
+                output, breastOffset)) return false;
+        IPhysicsEngine right = currentIndependentSides ? rightEngine : left;
+        return WorldBlockContactResolver.writeLayerBounds(right, config, 1, !currentIndependentSides,
+                bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
+                bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
+                output, breastOffset
+                        + AnatomicaMovementColliders.BREAST_LAYERS_PER_SIDE * AnatomicaMovementColliders.BOX_COMPONENTS);
+    }
+
+    public void captureMovementBodyBox(int index, float minX, float minY, float minZ,
+            float maxX, float maxY, float maxZ) {
+        if (index < 0 || index >= hasMovementBodyBox.length) return;
+        int o = index * AnatomicaMovementColliders.BOX_COMPONENTS;
+        movementBodyBoxes[o] = minX; movementBodyBoxes[o + 1] = minY; movementBodyBoxes[o + 2] = minZ;
+        movementBodyBoxes[o + 3] = maxX; movementBodyBoxes[o + 4] = maxY; movementBodyBoxes[o + 5] = maxZ;
+        hasMovementBodyBox[index] = true;
+    }
+
+    /** Stores the exact model-to-camera transform used by the body mesh renderer. */
+    public synchronized void captureWorldPose(Matrix4f pose, double cameraX, double cameraY, double cameraZ,
+            double renderX, double renderY, double renderZ, float renderYaw) {
+        pose.get(bodyPoseMatrix);
+        bodyPoseCameraX = cameraX;
+        bodyPoseCameraY = cameraY;
+        bodyPoseCameraZ = cameraZ;
+        bodyPoseRenderX = renderX;
+        bodyPoseRenderY = renderY;
+        bodyPoseRenderZ = renderZ;
+        bodyPoseRenderYaw = renderYaw;
+        hasWorldPose = true;
     }
 
     /** Called from the rendered BODY model part after player and emote animations have posed it. */
@@ -224,13 +313,12 @@ public final class ClientBodyPhysics {
         for (int node = 0; node < engine.nodeCount(); node++) {
             if (engine.isNodeFixed(node)) continue;
             Vec3 rest = engine.nodeRestPosition(node);
-            Vec3 position = engine.nodePosition(node);
             float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
             float profile = depth * depth * (3.0f - 2.0f * depth);
             float localScale = 1.0f + (requestedScale - 1.0f) * profile;
-            float localX = rest.x() * localScale + position.x() - rest.x();
-            float localY = rest.y() + position.y() - rest.y();
-            float localZ = rest.z() * localScale + position.z() - rest.z();
+            float localX = rest.x() * localScale + engine.nodePositionX(node) - rest.x();
+            float localY = rest.y() + engine.nodePositionY(node) - rest.y();
+            float localZ = rest.z() * localScale + engine.nodePositionZ(node) - rest.z();
             float nodeX = sideCenter + localX * cos + localZ * sin + config.offsetX();
             float nodeY = localY + BodyAttachmentMath.BASE_Y_OFFSET + config.offsetY();
             float nodeZ = -localX * sin + localZ * cos
@@ -289,7 +377,7 @@ public final class ClientBodyPhysics {
             float localImpulseX = (nx * cos - nz * sin) * magnitude;
             float localImpulseZ = (nx * sin + nz * cos) * magnitude;
             if (mirrorX) localImpulseX = -localImpulseX;
-            engine.applyNodeImpulse(node, new Vec3(localImpulseX, ny * magnitude, localImpulseZ));
+            engine.applyNodeImpulse(node, localImpulseX, ny * magnitude, localImpulseZ);
         }
     }
 

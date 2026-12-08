@@ -62,9 +62,13 @@
     "option.anatomica.solver_standard_substeps": "Sous-étapes standard par tick",
     "option.anatomica.solver_optimized_substeps": "Sous-étapes SIMD par tick",
     "option.anatomica.solver_constraint_passes": "Passes de contraintes par sous-étape",
+    "option.anatomica.solver_reactivity_scale": "Réactivité du solveur avancé",
+    "option.anatomica.solver_adaptation_rate": "Adaptation de l’amortissement avancé",
     "tooltip.anatomica.solver_standard_substeps": "Règle les sous-étapes des solveurs scalaires standard et avancé.",
     "tooltip.anatomica.solver_optimized_substeps": "Règle les sous-étapes du solveur SIMD optimisé.",
     "tooltip.anatomica.solver_constraint_passes": "Plus de passes peuvent améliorer la précision et augmenter la charge CPU.",
+    "tooltip.anatomica.solver_reactivity_scale": "Règle la force des mouvements dans le solveur avancé.",
+    "tooltip.anatomica.solver_adaptation_rate": "Règle la vitesse d’adaptation de l’amortissement aux mouvements.",
     "physics.anatomica.softbody": "Physique souple",
     "physics.anatomica.advanced_softbody": "Physique souple avancée",
     "physics.anatomica.advanced_softbody_simd": "Physique souple avancée (SIMD)",
@@ -95,5 +99,12 @@
     "tooltip.anatomica.motion_response": "Définit la vitesse de réaction de la physique aux mouvements.",
     "tooltip.anatomica.physics_damping": "Contrôle la vitesse à laquelle le mouvement s’arrête.",
     "tooltip.anatomica.sag_strength": "Règle la traction vers le bas sur les formes.",
-    "tooltip.anatomica.uv_coordinate": "Règle une coordonnée de texture de la face sélectionnée (0–64)."
+    "tooltip.anatomica.uv_coordinate": "Règle une coordonnée de texture de la face sélectionnée (0–64).",
+    "option.anatomica.solver_world_block_contacts": "Contact avec les blocs",
+    "tooltip.anatomica.solver_world_block_contacts": "Teste les nœuds du corps souple contre les formes de collision des blocs proches.",
+    "option.anatomica.solver_movement_colliders": "Collisions de déplacement par parties du joueur",
+    "tooltip.anatomica.solver_movement_colliders": "Expérimental. Utilise les boîtes des parties animées et de la poitrine pour le déplacement au lieu de la boîte normale.",
+    "command.anatomica.hitbox.set.success": "Échelle de hitbox de %s définie : largeur %s et hauteur %s.",
+    "command.anatomica.hitbox.reset.success": "Échelle de hitbox de %s réinitialisée.",
+    "command.anatomica.hitbox.get.success": "L’échelle de hitbox de %s est de largeur %s et hauteur %s."
 }

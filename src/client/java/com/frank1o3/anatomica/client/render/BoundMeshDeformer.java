@@ -2,7 +2,6 @@ package com.frank1o3.anatomica.client.render;
 
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.model.IDeformableModel;
-import com.frank1o3.anatomica.model.ModelVertex;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.franklylib.Mesh;
 import com.frank1o3.franklylib.MeshDeformer;
@@ -44,20 +43,7 @@ public final class BoundMeshDeformer implements MeshDeformer {
         if (engine != null) {
             engine.interpolate(partialTick);
         }
-        Vec3[] deformed = model.deform(engine);
-        ModelVertex[] vertices = model.baseVertices();
         float requestedScale = (0.5f + size) * model.renderScale();
-        for (int i = 0; i < deformed.length; i++) {
-            Vec3 rest = vertices[i].restPosition();
-            float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0f, 1f);
-            float profile = depth * depth * (3f - 2f * depth);
-            float localScale = 1f + (requestedScale - 1f) * profile;
-            Vec3 point = deformed[i];
-            deformed[i] = new Vec3(
-                    rest.x() * localScale + (point.x() - rest.x()),
-                    rest.y() * localScale + (point.y() - rest.y()),
-                    rest.z() * localScale + (point.z() - rest.z()));
-        }
-        return deformed;
+        return model.deform(engine, requestedScale, SoftbodyGridLayout.DEPTH);
     }
 }

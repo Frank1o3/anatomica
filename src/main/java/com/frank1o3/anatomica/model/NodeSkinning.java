@@ -61,18 +61,34 @@ public final class NodeSkinning {
 
     /** Skins every vertex of {@code vertices} against {@code engine}, in order. */
     public static Vec3[] skinAll(ModelVertex[] vertices, IPhysicsEngine engine) {
+        return skinAll(vertices, engine, 1.0f, 0.0f);
+    }
+
+    /** Skins and applies a depth-profiled size scale in one output allocation. */
+    public static Vec3[] skinAll(ModelVertex[] vertices, IPhysicsEngine engine,
+            float targetScale, float depth) {
+        float inverseDepth = depth == 0.0f ? 0.0f : 1.0f / depth;
         if (engine == null) {
             Vec3[] out = new Vec3[vertices.length];
             for (int i = 0; i < vertices.length; i++) {
-                out[i] = vertices[i].restPosition();
+                Vec3 rest = vertices[i].restPosition();
+                float depthRatio = depth == 0.0f ? 0.0f : Math.clamp(-rest.z() * inverseDepth, 0.0f, 1.0f);
+                float profile = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
+                float scale = 1.0f + (targetScale - 1.0f) * profile;
+                out[i] = new Vec3(rest.x() * scale, rest.y() * scale, rest.z() * scale);
             }
             return out;
         }
 
         int count = engine.nodeCount();
-        Vec3[] nodeDeltas = new Vec3[count];
+        float[] nodeDeltaX = new float[count];
+        float[] nodeDeltaY = new float[count];
+        float[] nodeDeltaZ = new float[count];
         for (int i = 0; i < count; i++) {
-            nodeDeltas[i] = engine.interpolatedNodePosition(i).subtract(engine.nodeRestPosition(i));
+            Vec3 rest = engine.nodeRestPosition(i);
+            nodeDeltaX[i] = engine.interpolatedNodeX(i) - rest.x();
+            nodeDeltaY[i] = engine.interpolatedNodeY(i) - rest.y();
+            nodeDeltaZ[i] = engine.interpolatedNodeZ(i) - rest.z();
         }
 
         Vec3[] out = new Vec3[vertices.length];
@@ -85,6 +101,10 @@ public final class NodeSkinning {
             float totalDeltaY = 0f;
             float totalDeltaZ = 0f;
             float totalWeight = 0f;
+            Vec3 rest = vertex.restPosition();
+            float depthRatio = depth == 0.0f ? 0.0f : Math.clamp(-rest.z() * inverseDepth, 0.0f, 1.0f);
+            float profile = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
+            float scale = 1.0f + (targetScale - 1.0f) * profile;
 
             for (int k = 0; k < influences.length; k++) {
                 int node = influences[k];
@@ -92,21 +112,19 @@ public final class NodeSkinning {
                 if (weight <= 0f || node < 0 || node >= count) {
                     continue;
                 }
-                Vec3 d = nodeDeltas[node];
-                totalDeltaX += d.x() * weight;
-                totalDeltaY += d.y() * weight;
-                totalDeltaZ += d.z() * weight;
+                totalDeltaX += nodeDeltaX[node] * weight;
+                totalDeltaY += nodeDeltaY[node] * weight;
+                totalDeltaZ += nodeDeltaZ[node] * weight;
                 totalWeight += weight;
             }
 
             if (totalWeight <= 0f) {
-                out[i] = vertex.restPosition();
+                out[i] = new Vec3(rest.x() * scale, rest.y() * scale, rest.z() * scale);
             } else {
                 float invWeight = 1f / totalWeight;
-                Vec3 rest = vertex.restPosition();
-                out[i] = new Vec3(rest.x() + totalDeltaX * invWeight,
-                        rest.y() + totalDeltaY * invWeight,
-                        rest.z() + totalDeltaZ * invWeight);
+                out[i] = new Vec3(rest.x() * scale + totalDeltaX * invWeight,
+                        rest.y() * scale + totalDeltaY * invWeight,
+                        rest.z() * scale + totalDeltaZ * invWeight);
             }
         }
         return out;

@@ -36,5 +36,8 @@
 		"java": ">=${java_version}",
 		"fabric-api": ">=${fabric_api_version}",
 		"franklylib": ">=${franklylib_version}"
+	},
+	"suggests": {
+		"flexicollision": ">=${flexicollision_version}"
 	}
 }
