@@ -74,6 +74,7 @@
     "physics.anatomica.advanced_softbody_simd": "Erweiterte Weichkörperphysik (SIMD)",
     "physics.anatomica.softbody_simd": "Weichkörperphysik (SIMD)",
     "model.anatomica.box": "Klassisch",
+    "model.anatomica.deep_box": "Tiefentest (2,25x Tiefe)",
     "model.anatomica.puberty": "Puberty Mod",
     "body_shape_preset.anatomica.balanced": "Ausgewogen",
     "body_shape_preset.anatomica.model": "Modell",

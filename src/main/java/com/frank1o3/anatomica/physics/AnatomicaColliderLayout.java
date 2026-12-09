@@ -14,10 +14,10 @@ public final class AnatomicaColliderLayout {
             {-0.20f, 0.0f, -0.14f, 0.20f, 1.80f, 0.14f},
             {-0.25f, 0.75f, -0.125f, 0.25f, 1.50f, 0.125f},
             {-0.25f, 1.50f, -0.25f, 0.25f, 1.80f, 0.25f},
-            {0.25f, 0.75f, -0.125f, 0.50f, 1.50f, 0.125f},
             {-0.50f, 0.75f, -0.125f, -0.25f, 1.50f, 0.125f},
-            {0.0f, 0.0f, -0.125f, 0.125f, 0.80f, 0.125f},
-            {-0.125f, 0.0f, -0.125f, 0.0f, 0.80f, 0.125f}
+            {0.25f, 0.75f, -0.125f, 0.50f, 1.50f, 0.125f},
+            {-0.125f, 0.0f, -0.125f, 0.0f, 0.80f, 0.125f},
+            {0.0f, 0.0f, -0.125f, 0.125f, 0.80f, 0.125f}
     };
 
     private AnatomicaColliderLayout() { }
@@ -30,16 +30,16 @@ public final class AnatomicaColliderLayout {
 
     public static void writeDefaultBreastBoxes(float[] output, int offset) {
         for (int side = 0; side < 2; side++) {
-            float centerX = side == 0 ? 0.126f : -0.126f;
+            float centerX = side == 0 ? -0.126f : 0.126f;
             for (int layer = 0; layer < BREAST_LAYERS_PER_SIDE; layer++) {
                 int i = offset + (side * BREAST_LAYERS_PER_SIDE + layer) * BOX_COMPONENTS;
-                float back = -0.15f - layer * 0.035f;
+                float front = 0.15f + layer * 0.035f;
                 output[i] = centerX - 0.08f;
                 output[i + 1] = 0.91f;
-                output[i + 2] = back - 0.02f;
+                output[i + 2] = front - 0.02f;
                 output[i + 3] = centerX + 0.08f;
                 output[i + 4] = 1.28f;
-                output[i + 5] = back + 0.055f;
+                output[i + 5] = front + 0.055f;
             }
         }
     }

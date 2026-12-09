@@ -74,6 +74,7 @@
     "physics.anatomica.advanced_softbody_simd": "Física avanzada de cuerpo blando (SIMD)",
     "physics.anatomica.softbody_simd": "Física de cuerpo blando (SIMD)",
     "model.anatomica.box": "Clásico",
+    "model.anatomica.deep_box": "Prueba profunda (2,25x profundidad)",
     "model.anatomica.puberty": "Puberty Mod",
     "body_shape_preset.anatomica.balanced": "Equilibrado",
     "body_shape_preset.anatomica.model": "Modelo",

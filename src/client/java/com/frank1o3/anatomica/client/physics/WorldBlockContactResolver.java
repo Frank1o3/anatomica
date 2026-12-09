@@ -104,7 +104,7 @@ public final class WorldBlockContactResolver {
 
     /** Writes live layer bounds for one breast; this legacy approximation is not a mesh collider. */
     public static boolean writeLayerBounds(IPhysicsEngine engine, IBodyConfig config,
-            int side, boolean mirrorX, float[] poseMatrix, double cameraX, double cameraY, double cameraZ,
+            int side, boolean mirrorX, float depthScale, float[] poseMatrix, double cameraX, double cameraY, double cameraZ,
             double renderX, double renderY, double renderZ, float renderBodyYaw,
             float[] output, int outputOffset) {
         if (engine == null || poseMatrix == null || poseMatrix.length < 16) return false;
@@ -140,9 +140,8 @@ public final class WorldBlockContactResolver {
                     float dx = worldX - (float) renderX, dz = worldZ - (float) renderZ;
                     float entityX = dx * yawCos - dz * yawSin;
                     float entityZ = dx * yawSin + dz * yawCos;
-                    // Undo the model-facing flip; the provider reapplies entity yaw.
-                    entityX = -entityX;
-                    entityZ = -entityZ;
+                    // Keep the rendered, world-facing coordinates in the entity-yaw-local frame.
+                    // FlexiCollision reapplies entity yaw, but not the renderer's 180-degree model turn.
                     float entityY = worldY - (float) renderY;
                     minX = Math.min(minX, entityX); maxX = Math.max(maxX, entityX);
                     minY = Math.min(minY, entityY); maxY = Math.max(maxY, entityY);
@@ -150,8 +149,12 @@ public final class WorldBlockContactResolver {
                 }
             }
             int o = outputOffset + layer * AnatomicaColliderLayout.BOX_COMPONENTS;
-            output[o] = minX - 0.02f; output[o + 1] = minY - 0.02f; output[o + 2] = minZ - 0.02f;
-            output[o + 3] = maxX + 0.02f; output[o + 4] = maxY + 0.02f; output[o + 5] = maxZ + 0.02f;
+            float modelDepthExtension = Math.max(0.0f, depthScale - 1.0f) * SoftbodyGridLayout.DEPTH
+                    * (requestedScale * layer / (SoftbodyGridLayout.LAYERS - 1.0f));
+            output[o] = minX - 0.02f; output[o + 1] = minY - 0.02f;
+            output[o + 2] = minZ + modelDepthExtension - 0.02f;
+            output[o + 3] = maxX + 0.02f; output[o + 4] = maxY + 0.02f;
+            output[o + 5] = maxZ + modelDepthExtension + 0.02f;
         }
         return true;
     }

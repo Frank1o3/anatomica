@@ -5,14 +5,19 @@ import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.anatomica.client.physics.ClientLivingEntityAdapter;
 import com.frank1o3.anatomica.client.integration.FlexiCollisionBridge;
+import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
+import com.frank1o3.anatomica.model.IDeformableModel;
+import com.frank1o3.anatomica.model.ModelFactory;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Advances every locally-visible player's {@link ClientBodyPhysics} by one
@@ -35,6 +40,7 @@ public final class BodyPhysicsTicker {
     private static final float FIXED_DELTA_TIME = 1.0f / 20.0f;
     private static final ThreadLocal<float[]> COLLIDER_SCRATCH = ThreadLocal.withInitial(
             () -> new float[AnatomicaColliderLayout.SNAPSHOT_VALUES]);
+    private static final Map<net.minecraft.resources.Identifier, Float> COLLIDER_DEPTH_SCALES = new ConcurrentHashMap<>();
     private BodyPhysicsTicker() {
     }
 
@@ -61,7 +67,7 @@ public final class BodyPhysicsTicker {
             boolean breastCollisionEnabled = SoftbodySolverTuning.breastCollisionLayers()
                     && config.gender() == com.frank1o3.anatomica.config.Gender.FEMALE && config.breastsEnabled();
             float[] boxes = COLLIDER_SCRATCH.get();
-            if (physics.writeFlexiColliderSnapshot(config, boxes)) {
+            if (physics.writeFlexiColliderSnapshot(config, boxes, colliderDepthScale(config))) {
                 if (!breastCollisionEnabled) {
                     AnatomicaColliderLayout.clearBreastBoxes(boxes, AnatomicaColliderLayout.BODY_BOX_VALUES);
                 }
@@ -71,5 +77,13 @@ public final class BodyPhysicsTicker {
             }
         }
         ClientBodyPhysics.retainFor(activeEntityIds);
+    }
+
+    private static float colliderDepthScale(IBodyConfig config) {
+        return COLLIDER_DEPTH_SCALES.computeIfAbsent(config.modelId(), id -> {
+            ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
+            IDeformableModel model = factory.create();
+            return model == null ? 1.0f : model.collisionDepthScale();
+        });
     }
 }

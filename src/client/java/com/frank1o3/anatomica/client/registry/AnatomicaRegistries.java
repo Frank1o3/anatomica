@@ -3,6 +3,7 @@ package com.frank1o3.anatomica.client.registry;
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.client.SimdSupport;
 import com.frank1o3.anatomica.client.model.BoxDeformableModel;
+import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodyPhysicsEngine;
 import com.frank1o3.anatomica.client.physics.AdvancedSoftbodySimdEngine;
 import com.frank1o3.anatomica.client.physics.SoftbodyPhysicsEngine;
@@ -64,5 +65,8 @@ public final class AnatomicaRegistries {
         }
 
         Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("box"), BoxDeformableModel::new);
+        Registry.register(AnatomicaRegistries.INNER_MODELS, Anatomica.id("deep_box"),
+                () -> new BoxDeformableModel("deep_box", "model.anatomica.deep_box",
+                        SoftbodyGridLayout.DEPTH * 2.25f));
     }
 }

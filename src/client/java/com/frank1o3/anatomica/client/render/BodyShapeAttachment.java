@@ -171,11 +171,8 @@ public final class BodyShapeAttachment {
             float worldZ = matrix[14] + (float) camera.z + matrix[2] * x + matrix[6] * y + matrix[10] * z;
             float dx = worldX - (float) renderState.x, dz = worldZ - (float) renderState.z;
             float localX = dx * cos - dz * sin, localZ = dx * sin + dz * cos;
-            // LivingEntityRenderer turns the model by 180 degrees before drawing it.
-            // Remove that model-facing flip so the collision provider's entity-yaw
-            // transform places the bust and limbs on the same side as the mesh.
-            localX = -localX;
-            localZ = -localZ;
+            // Keep the rendered, world-facing coordinates in the entity-yaw-local frame.
+            // FlexiCollision reapplies entity yaw but does not apply the renderer's model turn.
             float localY = worldY - (float) renderState.y;
             localMinX = Math.min(localMinX, localX); localMaxX = Math.max(localMaxX, localX);
             localMinY = Math.min(localMinY, localY); localMaxY = Math.max(localMaxY, localY);

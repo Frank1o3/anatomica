@@ -139,7 +139,7 @@ public final class ClientBodyPhysics {
     }
 
     /** Captures the animated body and breast bounds consumed by FlexiCollision. */
-    public boolean writeFlexiColliderSnapshot(IBodyConfig config, float[] output) {
+    public boolean writeFlexiColliderSnapshot(IBodyConfig config, float[] output, float colliderDepthScale) {
         if (output.length != AnatomicaColliderLayout.SNAPSHOT_VALUES) return false;
         AnatomicaColliderLayout.writeDefaultBodyBoxes(output, 0);
         for (int i = 0; i < hasMovementBodyBox.length; i++) {
@@ -158,12 +158,12 @@ public final class ClientBodyPhysics {
             return true;
         }
         IPhysicsEngine left = leftEngine;
-        if (!WorldBlockContactResolver.writeLayerBounds(left, config, -1, false,
+        if (!WorldBlockContactResolver.writeLayerBounds(left, config, -1, false, colliderDepthScale,
                 bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
                 bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
                 output, breastOffset)) return false;
         IPhysicsEngine right = currentIndependentSides ? rightEngine : left;
-        return WorldBlockContactResolver.writeLayerBounds(right, config, 1, !currentIndependentSides,
+        return WorldBlockContactResolver.writeLayerBounds(right, config, 1, !currentIndependentSides, colliderDepthScale,
                 bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
                 bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
                 output, breastOffset

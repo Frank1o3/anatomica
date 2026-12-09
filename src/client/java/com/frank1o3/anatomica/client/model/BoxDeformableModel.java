@@ -36,6 +36,7 @@ public final class BoxDeformableModel implements IDeformableModel {
     private final int[] indices;
     private final Identifier id;
     private final String nameKey;
+    private final float depth;
 
     public BoxDeformableModel() {
         this("box", "model.anatomica.box", SoftbodyGridLayout.DEPTH);
@@ -48,6 +49,7 @@ public final class BoxDeformableModel implements IDeformableModel {
     public BoxDeformableModel(String path, String nameKey, float depth) {
         this.id = Anatomica.id(path);
         this.nameKey = nameKey;
+        this.depth = depth;
         SoftbodyGridLayout.Layout layout = SoftbodyGridLayout.build();
         Vec3[] nodeRest = layout.restPositions();
 
@@ -118,6 +120,11 @@ public final class BoxDeformableModel implements IDeformableModel {
     @Override
     public float renderScale() {
         return 1.0f;
+    }
+
+    @Override
+    public float collisionDepthScale() {
+        return depth / SoftbodyGridLayout.DEPTH;
     }
 
     @Override
