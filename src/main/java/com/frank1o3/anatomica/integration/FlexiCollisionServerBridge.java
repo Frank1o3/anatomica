@@ -16,7 +16,7 @@ public final class FlexiCollisionServerBridge {
         var container = FabricLoader.getInstance().getModContainer("flexicollision").orElse(null);
         if (container == null) return;
         try {
-            if (container.getMetadata().getVersion().compareTo(Version.parse("0.1.5")) < 0) return;
+            if (container.getMetadata().getVersion().compareTo(Version.parse("0.1.6")) < 0) return;
         } catch (net.fabricmc.loader.api.VersionParsingException ignored) {
             return;
         }
