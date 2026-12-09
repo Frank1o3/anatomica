@@ -268,11 +268,11 @@ jobs:
             },
             {
                 "project_id": "T3ajKLA0",
-                "version_id": "wwlIoOlY",
+                "version_id": "q7NjHKFt",
                 "dependency_type": "required"
             },
             {
               "project_id": "mBRok08b",
-              "version_id": "yineFirZ",
+              "version_id": "vPEpG3vl",
               "dependency_type": "optional"
             }]
