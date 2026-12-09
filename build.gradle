@@ -15,7 +15,7 @@ repositories {
     }
 
     maven {
-        url = "https://frank1o3.github.io/FlexiCollision/"
+        url = "https://frank1o3.github.io/flexicollision/"
     }
 }
 

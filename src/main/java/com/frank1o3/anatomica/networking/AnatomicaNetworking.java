@@ -22,6 +22,7 @@ public final class AnatomicaNetworking {
     /** Minimum time between accepted uploads from a single player. */
     private static final long MIN_UPLOAD_INTERVAL_NANOS = 250_000_000L;
     private static final Map<UUID, Long> LAST_UPLOAD_TIME = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> FLEXI_INTEGRATION_ENABLED = new ConcurrentHashMap<>();
 
     private AnatomicaNetworking() {
     }
@@ -29,10 +30,14 @@ public final class AnatomicaNetworking {
     public static void registerCommon() {
         PayloadTypeRegistry.serverboundPlay().register(BodySyncUploadPacket.TYPE, BodySyncUploadPacket.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BodySyncPacket.TYPE, BodySyncPacket.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(
+                FlexiCollisionIntegrationPacket.TYPE, FlexiCollisionIntegrationPacket.CODEC);
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID uuid = handler.player.getUUID();
             removePlayerState(uuid);
+            FLEXI_INTEGRATION_ENABLED.remove(uuid);
+            FlexiCollisionServerBridge.setIndependentSidesEnabled(server, uuid, false);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -40,8 +45,17 @@ public final class AnatomicaNetworking {
             ServerEntityBodyData bodyData = ServerEntityBodyData.get(server);
             if (bodyData.has(uuid)) {
                 FlexiCollisionServerBridge.setIndependentSidesEnabled(server, uuid,
-                        bodyData.get(uuid).independentSides());
+                        flexiIntegrationEnabled(uuid) && bodyData.get(uuid).independentSides());
             }
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(FlexiCollisionIntegrationPacket.TYPE, (payload, context) -> {
+            ServerPlayer sender = context.player();
+            UUID uuid = sender.getUUID();
+            FLEXI_INTEGRATION_ENABLED.put(uuid, payload.enabled());
+            ServerEntityBodyData bodyData = ServerEntityBodyData.get(sender.level().getServer());
+            FlexiCollisionServerBridge.setIndependentSidesEnabled(sender.level().getServer(), uuid,
+                    payload.enabled() && bodyData.has(uuid) && bodyData.get(uuid).independentSides());
         });
 
         ServerPlayNetworking.registerGlobalReceiver(BodySyncUploadPacket.TYPE, (payload, context) -> {
@@ -64,7 +78,7 @@ public final class AnatomicaNetworking {
 
             ServerEntityBodyData.get(sender.level().getServer()).put(uuid, payload.data());
             FlexiCollisionServerBridge.setIndependentSidesEnabled(sender.level().getServer(), uuid,
-                    payload.data().independentSides());
+                    payload.data().independentSides() && flexiIntegrationEnabled(uuid));
             broadcastToTrackingPlayers(sender, new BodySyncPacket(uuid, payload.data()));
         });
 
@@ -78,6 +92,10 @@ public final class AnatomicaNetworking {
                 ServerPlayNetworking.send(observer, new BodySyncPacket(uuid, data.get(uuid).forTracking()));
             }
         });
+    }
+
+    private static boolean flexiIntegrationEnabled(UUID uuid) {
+        return FLEXI_INTEGRATION_ENABLED.getOrDefault(uuid, true);
     }
 
     /**

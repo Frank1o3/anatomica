@@ -105,6 +105,8 @@
     "tooltip.anatomica.solver_world_block_contacts": "Prüft die Softbody-Knoten gegen Kollisionsformen naher Blöcke.",
     "option.anatomica.solver_movement_colliders": "Animierte Brust-Kollisionsschichten",
     "tooltip.anatomica.solver_movement_colliders": "Benötigt FlexiCollision. Fügt animierte Brustboxen zu FlexiCollisions Bewegungs- und Zielkollisionen hinzu.",
+    "option.anatomica.solver_flexicollision_integration": "FlexiCollision-Integration",
+    "tooltip.anatomica.solver_flexicollision_integration": "Erlaubt Anatomica, deformierbare Kollisionen anzufordern und animierte Boxen bereitzustellen. Beim Deaktivieren gibt Anatomica nur die eigene Anfrage frei und löscht die eigenen Boxen.",
     "command.anatomica.hitbox.set.success": "Hitbox-Skalierung für %s festgelegt: Breite %s und Höhe %s.",
     "command.anatomica.hitbox.reset.success": "Hitbox-Skalierung für %s zurückgesetzt.",
     "command.anatomica.hitbox.get.success": "Die Hitbox-Skalierung für %s beträgt Breite %s und Höhe %s."

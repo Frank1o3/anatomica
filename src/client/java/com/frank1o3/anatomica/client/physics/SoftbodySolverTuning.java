@@ -33,6 +33,7 @@ public final class SoftbodySolverTuning {
     private static float adaptationRate = AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
     private static boolean worldBlockContacts;
     private static boolean breastCollisionLayers = true;
+    private static boolean flexiCollisionIntegration = true;
 
     static {
         load();
@@ -63,6 +64,7 @@ public final class SoftbodySolverTuning {
 
     public static boolean worldBlockContacts() { return worldBlockContacts; }
     public static boolean breastCollisionLayers() { return breastCollisionLayers; }
+    public static boolean flexiCollisionIntegration() { return flexiCollisionIntegration; }
 
     public static void setStandardSubsteps(int value) {
         standardSubsteps = clamp(value, MIN_SUBSTEPS, MAX_SUBSTEPS);
@@ -86,6 +88,7 @@ public final class SoftbodySolverTuning {
 
     public static void setWorldBlockContacts(boolean value) { worldBlockContacts = value; }
     public static void setBreastCollisionLayers(boolean value) { breastCollisionLayers = value; }
+    public static void setFlexiCollisionIntegration(boolean value) { flexiCollisionIntegration = value; }
 
     public static void save() {
         Properties values = new Properties();
@@ -96,6 +99,7 @@ public final class SoftbodySolverTuning {
         values.setProperty("adaptation_rate", Float.toString(adaptationRate));
         values.setProperty("world_block_contacts", Boolean.toString(worldBlockContacts));
         values.setProperty("movement_colliders", Boolean.toString(breastCollisionLayers));
+        values.setProperty("flexicollision_integration", Boolean.toString(flexiCollisionIntegration));
         try {
             Files.createDirectories(FILE.getParent());
             try (Writer writer = Files.newBufferedWriter(FILE)) {
@@ -136,6 +140,8 @@ public final class SoftbodySolverTuning {
             worldBlockContacts = Boolean.parseBoolean(values.getProperty("world_block_contacts", "false"));
             // Keep the existing config key stable while Anatomica delegates collisions to FlexiCollision.
             breastCollisionLayers = Boolean.parseBoolean(values.getProperty("movement_colliders", "true"));
+            flexiCollisionIntegration = Boolean.parseBoolean(
+                    values.getProperty("flexicollision_integration", "true"));
         } catch (IOException exception) {
             Anatomica.LOGGER.error("Could not load soft-body solver tuning", exception);
         }

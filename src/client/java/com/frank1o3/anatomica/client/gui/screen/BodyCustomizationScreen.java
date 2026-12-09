@@ -261,6 +261,18 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private void initSolverTab(int x, int y) {
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
+                .label(Component.translatable("option.anatomica.solver_flexicollision_integration"))
+                .checked(SoftbodySolverTuning.flexiCollisionIntegration())
+                .onToggle(value -> {
+                    SoftbodySolverTuning.setFlexiCollisionIntegration(value);
+                    SoftbodySolverTuning.save();
+                    AnatomicaClientNetworking.sendFlexiCollisionIntegrationState();
+                })
+                .style(CONTROL_STYLE)
+                .build());
+        y += ROW_HEIGHT + 8;
+        addRenderableWidget(FranklyCheckbox.builder()
+                .bounds(x, y, 14, 14)
                 .label(Component.translatable("option.anatomica.solver_world_block_contacts"))
                 .checked(SoftbodySolverTuning.worldBlockContacts())
                 .onToggle(value -> {

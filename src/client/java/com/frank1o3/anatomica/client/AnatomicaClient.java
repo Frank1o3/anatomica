@@ -57,6 +57,7 @@ public class AnatomicaClient implements ClientModInitializer {
                     if (listener.getLocalGameProfile() != null) {
                         AnatomicaClientNetworking.loadAndSyncLocalConfig(listener.getLocalGameProfile().id());
                     }
+                    AnatomicaClientNetworking.sendFlexiCollisionIntegrationState();
                 });
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity == Minecraft.getInstance().player) {

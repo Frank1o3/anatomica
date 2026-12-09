@@ -56,6 +56,7 @@ public final class BodyPhysicsTicker {
         for (Player player : client.level.players()) {
             var uuid = player.getUUID();
             activeEntityIds.add(uuid);
+            if (!SoftbodySolverTuning.flexiCollisionIntegration()) continue;
             if (!EntityBodyData.INSTANCE.has(uuid)) {
                 FlexiCollisionBridge.updateSupplementalBoxes(uuid, new float[0]);
                 continue;
