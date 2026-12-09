@@ -106,8 +106,5 @@
     "option.anatomica.solver_movement_colliders": "Capas de colisión animadas del busto",
     "tooltip.anatomica.solver_movement_colliders": "Requiere FlexiCollision. Añade las cajas animadas del busto a las colisiones de movimiento y selección de FlexiCollision.",
     "option.anatomica.solver_flexicollision_integration": "Integración con FlexiCollision",
-    "tooltip.anatomica.solver_flexicollision_integration": "Permite que Anatomica solicite colisiones deformables y proporcione sus cajas animadas. Al desactivarla, Anatomica libera su solicitud y borra sus cajas.",
-    "command.anatomica.hitbox.set.success": "Escala de hitbox de %s establecida: ancho %s y alto %s.",
-    "command.anatomica.hitbox.reset.success": "Se restableció la escala de hitbox de %s.",
-    "command.anatomica.hitbox.get.success": "La escala de hitbox de %s es ancho %s y alto %s."
+    "tooltip.anatomica.solver_flexicollision_integration": "Permite que Anatomica solicite colisiones deformables y proporcione sus cajas animadas. Al desactivarla, Anatomica libera su solicitud y borra sus cajas."
 }

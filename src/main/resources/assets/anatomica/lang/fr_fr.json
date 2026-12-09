@@ -106,8 +106,5 @@
     "option.anatomica.solver_movement_colliders": "Couches de collision animées de la poitrine",
     "tooltip.anatomica.solver_movement_colliders": "Nécessite FlexiCollision. Ajoute les boîtes animées de la poitrine aux collisions de déplacement et de ciblage FlexiCollision.",
     "option.anatomica.solver_flexicollision_integration": "Intégration FlexiCollision",
-    "tooltip.anatomica.solver_flexicollision_integration": "Permet à Anatomica de demander des collisions déformables et de fournir ses boîtes animées. La désactivation libère uniquement la demande d'Anatomica et efface ses boîtes.",
-    "command.anatomica.hitbox.set.success": "Échelle de hitbox de %s définie : largeur %s et hauteur %s.",
-    "command.anatomica.hitbox.reset.success": "Échelle de hitbox de %s réinitialisée.",
-    "command.anatomica.hitbox.get.success": "L’échelle de hitbox de %s est de largeur %s et hauteur %s."
+    "tooltip.anatomica.solver_flexicollision_integration": "Permet à Anatomica de demander des collisions déformables et de fournir ses boîtes animées. La désactivation libère uniquement la demande d'Anatomica et efface ses boîtes."
 }
