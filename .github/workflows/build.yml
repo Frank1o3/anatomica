@@ -1,7 +1,6 @@
 name: Build and Release Fabric Mod
 
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       release:
@@ -273,6 +272,6 @@ jobs:
                 "dependency_type": "required"
             },
             {
-              "project_id": "7xAiREaW",
+              "project_id": "mBRok08b",
               "dependency_type": "optional"
             }]
