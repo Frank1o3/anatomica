@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.frank1o3.anatomica.Anatomica;
 import com.frank1o3.anatomica.data.ServerEntityBodyData;
+import com.frank1o3.anatomica.integration.FlexiCollisionServerBridge;
 
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -34,6 +35,15 @@ public final class AnatomicaNetworking {
             removePlayerState(uuid);
         });
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            UUID uuid = handler.player.getUUID();
+            ServerEntityBodyData bodyData = ServerEntityBodyData.get(server);
+            if (bodyData.has(uuid)) {
+                FlexiCollisionServerBridge.setIndependentSidesEnabled(server, uuid,
+                        bodyData.get(uuid).independentSides());
+            }
+        });
+
         ServerPlayNetworking.registerGlobalReceiver(BodySyncUploadPacket.TYPE, (payload, context) -> {
             ServerPlayer sender = context.player();
             UUID uuid = sender.getUUID();
@@ -53,6 +63,8 @@ public final class AnatomicaNetworking {
             }
 
             ServerEntityBodyData.get(sender.level().getServer()).put(uuid, payload.data());
+            FlexiCollisionServerBridge.setIndependentSidesEnabled(sender.level().getServer(), uuid,
+                    payload.data().independentSides());
             broadcastToTrackingPlayers(sender, new BodySyncPacket(uuid, payload.data()));
         });
 
