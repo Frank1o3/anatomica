@@ -17,7 +17,9 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 - Fabric API
 - Java 25 or newer
 - [FranklyLib 1.3.0 or newer](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
-- [FlexiCollision 0.1.4 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
+- [FlexiCollision 0.1.7 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
+
+Install FlexiCollision 0.1.7 or newer on both client and server. Leave **FlexiCollision integration** enabled in Anatomica's solver settings to request deformable player colliders and send Anatomica's animated body AABBs plus one deformable mesh per breast. This setting works independently of Anatomica's **Independent Sides** physics option. `/flexicollision status` reports the active collider source and received collider counts.
 
 ## Installation
 

@@ -4,7 +4,6 @@ import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import com.frank1o3.anatomica.physics.LivingEntityLike;
 import com.frank1o3.anatomica.physics.PhysicsEngineFactory;
-import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
@@ -60,8 +59,6 @@ public final class ClientBodyPhysics {
     private double bodyPoseRenderZ;
     private float bodyPoseRenderYaw;
     private boolean hasWorldPose;
-    private final float[] movementBodyBoxes = new float[AnatomicaColliderLayout.BODY_BOX_VALUES];
-    private final boolean[] hasMovementBodyBox = new boolean[AnatomicaColliderLayout.BODY_BOX_COUNT];
     private volatile ArmCapsule leftArmPose;
     private volatile ArmCapsule rightArmPose;
     private ArmCapsule previousLeftArmPose;
@@ -138,45 +135,22 @@ public final class ClientBodyPhysics {
         }
     }
 
-    /** Captures the animated body and breast bounds consumed by FlexiCollision. */
-    public boolean writeFlexiColliderSnapshot(IBodyConfig config, float[] output, float colliderDepthScale) {
-        if (output.length != AnatomicaColliderLayout.SNAPSHOT_VALUES) return false;
-        AnatomicaColliderLayout.writeDefaultBodyBoxes(output, 0);
-        for (int i = 0; i < hasMovementBodyBox.length; i++) {
-            if (hasMovementBodyBox[i]) {
-                System.arraycopy(movementBodyBoxes, i * AnatomicaColliderLayout.BOX_COMPONENTS,
-                        output, i * AnatomicaColliderLayout.BOX_COMPONENTS, AnatomicaColliderLayout.BOX_COMPONENTS);
-            }
-        }
-        int breastOffset = AnatomicaColliderLayout.BODY_BOX_VALUES;
-        if (config.gender() != com.frank1o3.anatomica.config.Gender.FEMALE || !config.breastsEnabled()) {
-            AnatomicaColliderLayout.clearBreastBoxes(output, breastOffset);
-            return true;
-        }
-        if (!hasWorldPose || leftEngine == null) {
-            AnatomicaColliderLayout.writeDefaultBreastBoxes(output, breastOffset);
-            return true;
-        }
+    /** Writes one deformable vertex mesh for each breast attachment. */
+    public boolean writeFlexiBreastMeshes(IBodyConfig config, float[] leftOutput,
+            float[] rightOutput, float colliderDepthScale) {
+        int expected = SoftbodyGridLayout.NODE_COUNT * 3;
+        if (leftOutput.length != expected || rightOutput.length != expected
+                || config.gender() != com.frank1o3.anatomica.config.Gender.FEMALE || !config.breastsEnabled()
+                || !hasWorldPose || leftEngine == null) return false;
         IPhysicsEngine left = leftEngine;
-        if (!WorldBlockContactResolver.writeLayerBounds(left, config, -1, false, colliderDepthScale,
-                bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
-                bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
-                output, breastOffset)) return false;
         IPhysicsEngine right = currentIndependentSides ? rightEngine : left;
-        return WorldBlockContactResolver.writeLayerBounds(right, config, 1, !currentIndependentSides, colliderDepthScale,
+        if (right == null) return false;
+        return WorldBlockContactResolver.writeDeformableVertices(left, config, -1, false, colliderDepthScale,
                 bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
-                bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw,
-                output, breastOffset
-                        + AnatomicaColliderLayout.BREAST_LAYERS_PER_SIDE * AnatomicaColliderLayout.BOX_COMPONENTS);
-    }
-
-    public void captureMovementBodyBox(int index, float minX, float minY, float minZ,
-            float maxX, float maxY, float maxZ) {
-        if (index < 0 || index >= hasMovementBodyBox.length) return;
-        int o = index * AnatomicaColliderLayout.BOX_COMPONENTS;
-        movementBodyBoxes[o] = minX; movementBodyBoxes[o + 1] = minY; movementBodyBoxes[o + 2] = minZ;
-        movementBodyBoxes[o + 3] = maxX; movementBodyBoxes[o + 4] = maxY; movementBodyBoxes[o + 5] = maxZ;
-        hasMovementBodyBox[index] = true;
+                bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw, leftOutput)
+                && WorldBlockContactResolver.writeDeformableVertices(right, config, 1, !currentIndependentSides,
+                        colliderDepthScale, bodyPoseMatrix, bodyPoseCameraX, bodyPoseCameraY, bodyPoseCameraZ,
+                        bodyPoseRenderX, bodyPoseRenderY, bodyPoseRenderZ, bodyPoseRenderYaw, rightOutput);
     }
 
     /** Stores the exact model-to-camera transform used by the body mesh renderer. */

@@ -37,25 +37,22 @@ public final class AnatomicaNetworking {
             UUID uuid = handler.player.getUUID();
             removePlayerState(uuid);
             FLEXI_INTEGRATION_ENABLED.remove(uuid);
-            FlexiCollisionServerBridge.setIndependentSidesEnabled(server, uuid, false);
+            FlexiCollisionServerBridge.setIntegrationEnabled(server, uuid, false);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             UUID uuid = handler.player.getUUID();
-            ServerEntityBodyData bodyData = ServerEntityBodyData.get(server);
-            if (bodyData.has(uuid)) {
-                FlexiCollisionServerBridge.setIndependentSidesEnabled(server, uuid,
-                        flexiIntegrationEnabled(uuid) && bodyData.get(uuid).independentSides());
-            }
+            // This is controlled by Anatomica's explicit integration preference.
+            // Independent-side physics is a separate body setting and must not
+            // silently disable the collision integration.
+            FlexiCollisionServerBridge.setIntegrationEnabled(server, uuid, flexiIntegrationEnabled(uuid));
         });
 
         ServerPlayNetworking.registerGlobalReceiver(FlexiCollisionIntegrationPacket.TYPE, (payload, context) -> {
             ServerPlayer sender = context.player();
             UUID uuid = sender.getUUID();
             FLEXI_INTEGRATION_ENABLED.put(uuid, payload.enabled());
-            ServerEntityBodyData bodyData = ServerEntityBodyData.get(sender.level().getServer());
-            FlexiCollisionServerBridge.setIndependentSidesEnabled(sender.level().getServer(), uuid,
-                    payload.enabled() && bodyData.has(uuid) && bodyData.get(uuid).independentSides());
+            FlexiCollisionServerBridge.setIntegrationEnabled(sender.level().getServer(), uuid, payload.enabled());
         });
 
         ServerPlayNetworking.registerGlobalReceiver(BodySyncUploadPacket.TYPE, (payload, context) -> {
@@ -77,8 +74,8 @@ public final class AnatomicaNetworking {
             }
 
             ServerEntityBodyData.get(sender.level().getServer()).put(uuid, payload.data());
-            FlexiCollisionServerBridge.setIndependentSidesEnabled(sender.level().getServer(), uuid,
-                    payload.data().independentSides() && flexiIntegrationEnabled(uuid));
+            FlexiCollisionServerBridge.setIntegrationEnabled(sender.level().getServer(), uuid,
+                    flexiIntegrationEnabled(uuid));
             broadcastToTrackingPlayers(sender, new BodySyncPacket(uuid, payload.data()));
         });
 

@@ -1,7 +1,6 @@
 package com.frank1o3.anatomica.client.render;
 
 import com.frank1o3.anatomica.client.data.EntityBodyData;
-import com.frank1o3.anatomica.client.mixin.accessors.ModelPartAccessor;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.config.Gender;
@@ -35,7 +34,6 @@ public final class BodyShapeAttachment {
             RIGHT_ARM = 7, LEFT_ARM = 8, HEAD = 9;
     private static final float STEP = 0.125f;
     private static final Map<net.minecraft.resources.Identifier, IDeformableModel> MODELS = new ConcurrentHashMap<>();
-    private static final ThreadLocal<float[]> MOVEMENT_MATRIX = ThreadLocal.withInitial(() -> new float[16]);
     private final boolean armorModel;
     private final boolean armorLeggings;
     private IBodyConfig config;
@@ -108,78 +106,6 @@ public final class BodyShapeAttachment {
     public void captureArmPose(byte role, float xRot, float yRot, float zRot, float x, float y, float z) {
         if (armorModel || (role != LEFT_ARM && role != RIGHT_ARM) || uuid == null || config == null) return;
         ClientBodyPhysics.get(uuid).captureArmPose(role == LEFT_ARM, xRot, yRot, zRot, x, y, z);
-    }
-
-    /** Captures a rendered part's bounds in the entity-yaw-local frame. */
-    public void captureMovementPart(byte role, net.minecraft.client.model.geom.ModelPart part, PoseStack.Pose pose) {
-        if (armorModel || uuid == null || config == null
-                || role == JACKET || role == RIGHT_PANTS || role == LEFT_PANTS) return;
-        int index = switch (role) {
-            case BODY -> 1;
-            case HEAD -> 2;
-            case LEFT_ARM -> 3;
-            case RIGHT_ARM -> 4;
-            case LEFT_LEG -> 5;
-            case RIGHT_LEG -> 6;
-            default -> -1;
-        };
-        if (index < 0) return;
-        var level = Minecraft.getInstance().level;
-        if (level == null) return;
-        var player = level.getPlayerByUUID(uuid);
-        if (player == null) return;
-
-        float minX, minY, minZ, maxX, maxY, maxZ;
-        if (role == BODY) {
-            float halfWidth = (4.0f + config.hips() * 0.7f) / 16.0f;
-            // The torso cuboid runs from y=-12 to 0 relative to the body pivot.
-            // Transform these part-local bounds with the captured pose just like
-            // the head and limbs so rotation and the renderer's vertical pivot apply.
-            minX = -halfWidth; maxX = halfWidth; minY = -0.75f; maxY = 0.0f;
-            minZ = -2.0f / 16.0f;
-            maxZ = (2.0f + config.seatDepth() * 0.8f
-                    + (config.hips() + config.thighShape()) * 0.25f) / 16.0f;
-        } else {
-            var cubes = ((ModelPartAccessor) (Object) part).anatomica$cubes();
-            if (cubes.isEmpty()) return;
-            minX = minY = minZ = Float.POSITIVE_INFINITY;
-            maxX = maxY = maxZ = Float.NEGATIVE_INFINITY;
-            for (var cube : cubes) {
-                minX = Math.min(minX, cube.minX / 16.0f); minY = Math.min(minY, cube.minY / 16.0f);
-                minZ = Math.min(minZ, cube.minZ / 16.0f); maxX = Math.max(maxX, cube.maxX / 16.0f);
-                maxY = Math.max(maxY, cube.maxY / 16.0f); maxZ = Math.max(maxZ, cube.maxZ / 16.0f);
-            }
-        }
-
-        float[] matrix = MOVEMENT_MATRIX.get();
-        pose.pose().get(matrix);
-        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
-        // PoseStack contains interpolated render translation/rotation. Remove that
-        // exact render origin here; the collision provider reapplies the current
-        // entity position and body yaw on both client and server.
-        AvatarRenderState renderState = currentState;
-        float yaw = -renderState.bodyRot * ((float) Math.PI / 180.0f);
-        float cos = (float) Math.cos(yaw), sin = (float) Math.sin(yaw);
-        float localMinX = Float.POSITIVE_INFINITY, localMinY = Float.POSITIVE_INFINITY, localMinZ = Float.POSITIVE_INFINITY;
-        float localMaxX = Float.NEGATIVE_INFINITY, localMaxY = Float.NEGATIVE_INFINITY, localMaxZ = Float.NEGATIVE_INFINITY;
-        for (int corner = 0; corner < 8; corner++) {
-            float x = (corner & 1) == 0 ? minX : maxX;
-            float y = (corner & 2) == 0 ? minY : maxY;
-            float z = (corner & 4) == 0 ? minZ : maxZ;
-            float worldX = matrix[12] + (float) camera.x + matrix[0] * x + matrix[4] * y + matrix[8] * z;
-            float worldY = matrix[13] + (float) camera.y + matrix[1] * x + matrix[5] * y + matrix[9] * z;
-            float worldZ = matrix[14] + (float) camera.z + matrix[2] * x + matrix[6] * y + matrix[10] * z;
-            float dx = worldX - (float) renderState.x, dz = worldZ - (float) renderState.z;
-            float localX = dx * cos - dz * sin, localZ = dx * sin + dz * cos;
-            // Keep the rendered, world-facing coordinates in the entity-yaw-local frame.
-            // FlexiCollision reapplies entity yaw but does not apply the renderer's model turn.
-            float localY = worldY - (float) renderState.y;
-            localMinX = Math.min(localMinX, localX); localMaxX = Math.max(localMaxX, localX);
-            localMinY = Math.min(localMinY, localY); localMaxY = Math.max(localMaxY, localY);
-            localMinZ = Math.min(localMinZ, localZ); localMaxZ = Math.max(localMaxZ, localZ);
-        }
-        ClientBodyPhysics.get(uuid).captureMovementBodyBox(index,
-                localMinX, localMinY, localMinZ, localMaxX, localMaxY, localMaxZ);
     }
 
     public boolean render(byte role, PoseStack.Pose pose, VertexConsumer consumer,

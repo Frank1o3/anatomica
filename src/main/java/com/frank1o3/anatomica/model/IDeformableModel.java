@@ -40,7 +40,7 @@ public interface IDeformableModel {
     /** Model-specific neutral size multiplier; the standard block model is slightly reduced. */
     default float renderScale() { return 1.0f; }
 
-    /** Depth ratio used to extend the matching FlexiCollision breast-layer bounds. */
+    /** Depth ratio used to extend the matching FlexiCollision breast-mesh vertices. */
     default float collisionDepthScale() { return 1.0f; }
 
     /**

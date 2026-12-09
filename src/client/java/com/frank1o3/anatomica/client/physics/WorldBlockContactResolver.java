@@ -3,7 +3,6 @@ package com.frank1o3.anatomica.client.physics;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
-import com.frank1o3.anatomica.physics.AnatomicaColliderLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -102,12 +101,14 @@ public final class WorldBlockContactResolver {
         }
     }
 
-    /** Writes live layer bounds for one breast; this legacy approximation is not a mesh collider. */
-    public static boolean writeLayerBounds(IPhysicsEngine engine, IBodyConfig config,
-            int side, boolean mirrorX, float depthScale, float[] poseMatrix, double cameraX, double cameraY, double cameraZ,
+    /** Writes one full 3x3x5 deformable point cloud in player-yaw-local coordinates. */
+    public static boolean writeDeformableVertices(IPhysicsEngine engine, IBodyConfig config,
+            int side, boolean mirrorX, float depthScale, float[] poseMatrix,
+            double cameraX, double cameraY, double cameraZ,
             double renderX, double renderY, double renderZ, float renderBodyYaw,
-            float[] output, int outputOffset) {
-        if (engine == null || poseMatrix == null || poseMatrix.length < 16) return false;
+            float[] output) {
+        if (engine == null || poseMatrix == null || poseMatrix.length < 16
+                || output.length != SoftbodyGridLayout.NODE_COUNT * 3) return false;
         float m00 = poseMatrix[0], m10 = poseMatrix[4], m20 = poseMatrix[8];
         float m01 = poseMatrix[1], m11 = poseMatrix[5], m21 = poseMatrix[9];
         float m02 = poseMatrix[2], m12 = poseMatrix[6], m22 = poseMatrix[10];
@@ -118,9 +119,10 @@ public final class WorldBlockContactResolver {
         float yawCos = (float) Math.cos(yaw), yawSin = (float) Math.sin(yaw);
         float requestedScale = 0.5f + config.size();
         float[] attached = POINT_SCRATCH.get()[0];
+        int outputIndex = 0;
         for (int layer = 0; layer < SoftbodyGridLayout.LAYERS; layer++) {
-            float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY, minZ = Float.POSITIVE_INFINITY;
-            float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
+            float modelDepthExtension = Math.max(0.0f, depthScale - 1.0f) * SoftbodyGridLayout.DEPTH
+                    * (requestedScale * layer / (SoftbodyGridLayout.LAYERS - 1.0f));
             for (int row = 0; row < SoftbodyGridLayout.ROWS; row++) {
                 for (int col = 0; col < SoftbodyGridLayout.COLS; col++) {
                     int node = SoftbodyGridLayout.index(col, row, layer);
@@ -133,28 +135,17 @@ public final class WorldBlockContactResolver {
                     if (mirrorX) localX = -localX;
                     float localY = restY * nodeScale + engine.nodePositionY(node) - restY;
                     float localZ = restZ * nodeScale + engine.nodePositionZ(node) - restZ;
-                    BodyAttachmentMath.transformBreastPoint(config, side, localX, localY, localZ, 0.0f, attached, 0);
+                    BodyAttachmentMath.transformBreastPoint(config, side, localX, localY, localZ,
+                            0.0f, attached, 0);
                     float worldX = tx + m00 * attached[0] + m10 * attached[1] + m20 * attached[2];
                     float worldY = ty + m01 * attached[0] + m11 * attached[1] + m21 * attached[2];
                     float worldZ = tz + m02 * attached[0] + m12 * attached[1] + m22 * attached[2];
                     float dx = worldX - (float) renderX, dz = worldZ - (float) renderZ;
-                    float entityX = dx * yawCos - dz * yawSin;
-                    float entityZ = dx * yawSin + dz * yawCos;
-                    // Keep the rendered, world-facing coordinates in the entity-yaw-local frame.
-                    // FlexiCollision reapplies entity yaw, but not the renderer's 180-degree model turn.
-                    float entityY = worldY - (float) renderY;
-                    minX = Math.min(minX, entityX); maxX = Math.max(maxX, entityX);
-                    minY = Math.min(minY, entityY); maxY = Math.max(maxY, entityY);
-                    minZ = Math.min(minZ, entityZ); maxZ = Math.max(maxZ, entityZ);
+                    output[outputIndex++] = dx * yawCos - dz * yawSin;
+                    output[outputIndex++] = worldY - (float) renderY;
+                    output[outputIndex++] = dx * yawSin + dz * yawCos + modelDepthExtension;
                 }
             }
-            int o = outputOffset + layer * AnatomicaColliderLayout.BOX_COMPONENTS;
-            float modelDepthExtension = Math.max(0.0f, depthScale - 1.0f) * SoftbodyGridLayout.DEPTH
-                    * (requestedScale * layer / (SoftbodyGridLayout.LAYERS - 1.0f));
-            output[o] = minX - 0.02f; output[o + 1] = minY - 0.02f;
-            output[o + 2] = minZ + modelDepthExtension - 0.02f;
-            output[o + 3] = maxX + 0.02f; output[o + 4] = maxY + 0.02f;
-            output[o + 5] = maxZ + modelDepthExtension + 0.02f;
         }
         return true;
     }

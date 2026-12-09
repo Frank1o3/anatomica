@@ -14,6 +14,7 @@ import com.frank1o3.anatomica.client.gui.FaceUVPicker;
 import com.frank1o3.anatomica.client.model.BreastVolumeScale;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
+import com.frank1o3.anatomica.client.physics.AdvancedSoftbodySolverConfig;
 import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.config.BodyShapePreset;
@@ -43,6 +44,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final int PADDING = 12;
     private static final int NAV_WIDTH = 104;
     private static final int ROW_HEIGHT = 22;
+    private static final int SOLVER_ROW_SPACING = 25;
     private static final int PREVIEW_GAP = 12;
     private static final int MAX_PREVIEW_WIDTH = 220;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
@@ -270,7 +272,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 })
                 .style(CONTROL_STYLE)
                 .build());
-        y += ROW_HEIGHT + 8;
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
                 .label(Component.translatable("option.anatomica.solver_world_block_contacts"))
@@ -281,47 +283,52 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 })
                 .style(CONTROL_STYLE)
                 .build());
-        y += ROW_HEIGHT + 8;
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(FranklyCheckbox.builder()
                 .bounds(x, y, 14, 14)
                 .label(Component.translatable("option.anatomica.solver_movement_colliders"))
-                .checked(SoftbodySolverTuning.breastCollisionLayers())
+                .checked(SoftbodySolverTuning.breastMeshCollisions())
                 .onToggle(value -> {
-                    SoftbodySolverTuning.setBreastCollisionLayers(value);
+                    SoftbodySolverTuning.setBreastMeshCollisions(value);
                     SoftbodySolverTuning.save();
                 })
                 .style(CONTROL_STYLE)
                 .build());
-        y += ROW_HEIGHT + 8;
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(solverSlider("solver_standard_substeps", x, y,
                 SoftbodySolverTuning.standardSubsteps(), SoftbodySolverTuning.MIN_SUBSTEPS,
-                SoftbodySolverTuning.MAX_SUBSTEPS, SoftbodySolverTuning::setStandardSubsteps));
-        y += ROW_HEIGHT + 8;
+                SoftbodySolverTuning.MAX_SUBSTEPS, AdvancedSoftbodySolverConfig.PHYSICS_ITERATIONS,
+                SoftbodySolverTuning::setStandardSubsteps));
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(solverSlider("solver_optimized_substeps", x, y,
                 SoftbodySolverTuning.optimizedSubsteps(), SoftbodySolverTuning.MIN_SUBSTEPS,
-                SoftbodySolverTuning.MAX_SUBSTEPS, SoftbodySolverTuning::setOptimizedSubsteps));
-        y += ROW_HEIGHT + 8;
+                SoftbodySolverTuning.MAX_SUBSTEPS, AdvancedSoftbodySolverConfig.OPTIMIZED_PHYSICS_ITERATIONS,
+                SoftbodySolverTuning::setOptimizedSubsteps));
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(solverSlider("solver_constraint_passes", x, y,
                 SoftbodySolverTuning.constraintPasses(), SoftbodySolverTuning.MIN_CONSTRAINT_PASSES,
-                SoftbodySolverTuning.MAX_CONSTRAINT_PASSES, SoftbodySolverTuning::setConstraintPasses));
-        y += ROW_HEIGHT + 8;
+                SoftbodySolverTuning.MAX_CONSTRAINT_PASSES, 1, SoftbodySolverTuning::setConstraintPasses));
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(solverFloatSlider("solver_reactivity_scale", x, y,
                 SoftbodySolverTuning.reactivityScale(), SoftbodySolverTuning.MIN_REACTIVITY_SCALE,
-                SoftbodySolverTuning.MAX_REACTIVITY_SCALE, SoftbodySolverTuning::setReactivityScale));
-        y += ROW_HEIGHT + 8;
+                SoftbodySolverTuning.MAX_REACTIVITY_SCALE, AdvancedSoftbodySolverConfig.REACTIVITY_SCALE,
+                SoftbodySolverTuning::setReactivityScale));
+        y += SOLVER_ROW_SPACING;
         addRenderableWidget(solverFloatSlider("solver_adaptation_rate", x, y,
                 SoftbodySolverTuning.adaptationRate(), SoftbodySolverTuning.MIN_ADAPTATION_RATE,
-                SoftbodySolverTuning.MAX_ADAPTATION_RATE, SoftbodySolverTuning::setAdaptationRate));
+                SoftbodySolverTuning.MAX_ADAPTATION_RATE, AdvancedSoftbodySolverConfig.ADAPTATION_RATE,
+                SoftbodySolverTuning::setAdaptationRate));
         addDoneButton();
     }
 
-    private FranklySlider solverSlider(String key, int x, int y, int initial, int min, int max,
+    private FranklySlider solverSlider(String key, int x, int y, int initial, int min, int max, int resetValue,
             java.util.function.IntConsumer setter) {
         return FranklySlider.builder()
                 .bounds(x, y, contentWidth(), 20)
                 .range(min, max)
                 .step(1)
                 .initialValue(initial)
+                .resetValue(resetValue)
                 .label(Component.translatable("option.anatomica." + key))
                 .tooltip(Component.translatable("tooltip.anatomica." + key))
                 .formatterString(value -> Integer.toString(value.intValue()))
@@ -336,12 +343,14 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     }
 
     private FranklySlider solverFloatSlider(String key, int x, int y, float initial, float min, float max,
+            float resetValue,
             Consumer<Float> setter) {
         return FranklySlider.builder()
                 .bounds(x, y, contentWidth(), 20)
                 .range(min, max)
                 .step(0.01)
                 .initialValue(initial)
+                .resetValue(resetValue)
                 .label(Component.translatable("option.anatomica." + key))
                 .tooltip(Component.translatable("tooltip.anatomica." + key))
                 .formatterString(value -> String.format(java.util.Locale.ROOT, "%.2f", value))
