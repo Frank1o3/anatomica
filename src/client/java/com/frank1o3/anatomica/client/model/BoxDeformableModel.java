@@ -128,7 +128,12 @@ public final class BoxDeformableModel implements IDeformableModel {
     }
 
     @Override
+    public Vec3 sizePivot() {
+        return new Vec3(0.0f, SoftbodyGridLayout.HALF_HEIGHT, 0.0f);
+    }
+
+    @Override
     public Vec3[] deform(IPhysicsEngine engine, float targetScale, float depth) {
-        return NodeSkinning.skinAll(vertices, engine, targetScale, depth);
+        return NodeSkinning.skinAll(vertices, engine, targetScale, sizePivot());
     }
 }

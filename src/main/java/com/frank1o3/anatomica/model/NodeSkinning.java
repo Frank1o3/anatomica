@@ -61,21 +61,20 @@ public final class NodeSkinning {
 
     /** Skins every vertex of {@code vertices} against {@code engine}, in order. */
     public static Vec3[] skinAll(ModelVertex[] vertices, IPhysicsEngine engine) {
-        return skinAll(vertices, engine, 1.0f, 0.0f);
+        return skinAll(vertices, engine, 1.0f, Vec3.ZERO);
     }
 
-    /** Skins and applies a depth-profiled size scale in one output allocation. */
+    /** Skins and uniformly resizes each point around {@code pivot}. */
     public static Vec3[] skinAll(ModelVertex[] vertices, IPhysicsEngine engine,
-            float targetScale, float depth) {
-        float inverseDepth = depth == 0.0f ? 0.0f : 1.0f / depth;
+            float targetScale, Vec3 pivot) {
         if (engine == null) {
             Vec3[] out = new Vec3[vertices.length];
             for (int i = 0; i < vertices.length; i++) {
                 Vec3 rest = vertices[i].restPosition();
-                float depthRatio = depth == 0.0f ? 0.0f : Math.clamp(-rest.z() * inverseDepth, 0.0f, 1.0f);
-                float profile = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
-                float scale = 1.0f + (targetScale - 1.0f) * profile;
-                out[i] = new Vec3(rest.x() * scale, rest.y() * scale, rest.z() * scale);
+                out[i] = new Vec3(
+                        pivot.x() + (rest.x() - pivot.x()) * targetScale,
+                        pivot.y() + (rest.y() - pivot.y()) * targetScale,
+                        pivot.z() + (rest.z() - pivot.z()) * targetScale);
             }
             return out;
         }
@@ -102,9 +101,6 @@ public final class NodeSkinning {
             float totalDeltaZ = 0f;
             float totalWeight = 0f;
             Vec3 rest = vertex.restPosition();
-            float depthRatio = depth == 0.0f ? 0.0f : Math.clamp(-rest.z() * inverseDepth, 0.0f, 1.0f);
-            float profile = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
-            float scale = 1.0f + (targetScale - 1.0f) * profile;
 
             for (int k = 0; k < influences.length; k++) {
                 int node = influences[k];
@@ -119,14 +115,24 @@ public final class NodeSkinning {
             }
 
             if (totalWeight <= 0f) {
-                out[i] = new Vec3(rest.x() * scale, rest.y() * scale, rest.z() * scale);
+                out[i] = new Vec3(
+                        pivot.x() + (rest.x() - pivot.x()) * targetScale,
+                        pivot.y() + (rest.y() - pivot.y()) * targetScale,
+                        pivot.z() + (rest.z() - pivot.z()) * targetScale);
             } else {
                 float invWeight = 1f / totalWeight;
-                out[i] = new Vec3(rest.x() * scale + totalDeltaX * invWeight,
-                        rest.y() * scale + totalDeltaY * invWeight,
-                        rest.z() * scale + totalDeltaZ * invWeight);
+                out[i] = new Vec3(
+                        pivot.x() + (rest.x() + totalDeltaX * invWeight - pivot.x()) * targetScale,
+                        pivot.y() + (rest.y() + totalDeltaY * invWeight - pivot.y()) * targetScale,
+                        pivot.z() + (rest.z() + totalDeltaZ * invWeight - pivot.z()) * targetScale);
             }
         }
         return out;
+    }
+
+    /** Retains the original overload while applying the size uniformly. */
+    public static Vec3[] skinAll(ModelVertex[] vertices, IPhysicsEngine engine,
+            float targetScale, float ignoredDepth) {
+        return skinAll(vertices, engine, targetScale, Vec3.ZERO);
     }
 }

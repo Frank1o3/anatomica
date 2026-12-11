@@ -18,9 +18,13 @@ Enable or disable movement physics. Adjust bounce, softness, movement response, 
 
 ### Model
 
-Choose a physics engine and model. The built-in model choices are Classic (the 4×5×3 cuboid also used by Female Gender Mod) and Puberty Mod (a deeper 4×5×4 cuboid). Both use the same deformable softbody simulation. The available advanced SIMD engine depends on runtime support.
+Choose a physics engine and model. Classic is the 4×5×3 cuboid. Deep Cuboid keeps its rectangular shape and extends its depth. The available advanced SIMD engine depends on runtime support.
 
 See [model credits](model-credits.md) for source references and details.
+
+### Solver
+
+Anatomica advances body physics on its own. World block contacts, animated breast colliders, and FlexiCollision integration are optional collision features; disabling them does not stop the softbody simulation. FlexiCollision is only needed when its collider integration is enabled.
 
 ### UV / Texture
 

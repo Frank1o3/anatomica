@@ -1,6 +1,7 @@
 package com.frank1o3.anatomica.client.physics;
 
 import com.frank1o3.anatomica.config.IBodyConfig;
+import com.frank1o3.anatomica.client.model.BreastModelSizing;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.anatomica.physics.IPhysicsEngine;
 import net.minecraft.core.BlockPos;
@@ -29,20 +30,16 @@ public final class WorldBlockContactResolver {
         float[][] scratch = POINT_SCRATCH.get();
         float[] attached = scratch[0];
         float[] point = scratch[1];
-        float requestedScale = 0.5f + config.size();
+        BreastModelSizing.Transform sizeTransform = BreastModelSizing.forConfig(config);
 
         for (int node = 0; node < engine.nodeCount(); node++) {
             if (engine.isNodeFixed(node)) continue;
-            float restX = engine.nodeRestPositionX(node);
-            float restY = engine.nodeRestPositionY(node);
-            float restZ = engine.nodeRestPositionZ(node);
-            float depth = Math.clamp(-restZ / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
-            float depthProfile = depth * depth * (3.0f - 2.0f * depth);
-            float nodeScale = 1.0f + (requestedScale - 1.0f) * depthProfile;
-            float localX = restX * nodeScale + engine.nodePositionX(node) - restX;
+            var sized = sizeTransform.apply(engine.nodePositionX(node), engine.nodePositionY(node),
+                    engine.nodePositionZ(node));
+            float localX = sized.x();
             if (mirrorX) localX = -localX;
-            float localY = restY * nodeScale + engine.nodePositionY(node) - restY;
-            float localZ = restZ * nodeScale + engine.nodePositionZ(node) - restZ;
+            float localY = sized.y();
+            float localZ = sized.z();
             BodyAttachmentMath.transformBreastPoint(config, side, localX, localY, localZ, 0.0f, attached, 0);
             float worldX = tx + m00 * attached[0] + m10 * attached[1] + m20 * attached[2];
             float worldY = ty + m01 * attached[0] + m11 * attached[1] + m21 * attached[2];
@@ -89,12 +86,13 @@ public final class WorldBlockContactResolver {
                     float angle = side * Math.min(config.cleavage() * 100.0f, 10.0f) * ((float) Math.PI / 180.0f);
                     float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
                     float scaledDx = point[0] / widthRatio;
-                    float nodeDx = scaledDx * cos - point[2] * sin;
-                    float nodeDz = scaledDx * sin + point[2] * cos;
+                    float nodeDx = (scaledDx * cos - point[2] * sin) / sizeTransform.scale();
+                    float nodeDz = (scaledDx * sin + point[2] * cos) / sizeTransform.scale();
                     if (mirrorX) nodeDx = -nodeDx;
-                    float invLength = 1.0f / (float) Math.sqrt(nodeDx * nodeDx + point[1] * point[1] + nodeDz * nodeDz);
-                    float normalX = nodeDx * invLength, normalY = point[1] * invLength, normalZ = nodeDz * invLength;
-                    engine.correctNodeContact(node, nodeDx, point[1], nodeDz, normalX, normalY, normalZ);
+                    float localDy = point[1] / sizeTransform.scale();
+                    float invLength = 1.0f / (float) Math.sqrt(nodeDx * nodeDx + localDy * localDy + nodeDz * nodeDz);
+                    float normalX = nodeDx * invLength, normalY = localDy * invLength, normalZ = nodeDz * invLength;
+                    engine.correctNodeContact(node, nodeDx, localDy, nodeDz, normalX, normalY, normalZ);
                     worldX += wx; worldY += wy; worldZ += wz;
                 }
             }
@@ -117,24 +115,21 @@ public final class WorldBlockContactResolver {
         float tz = poseMatrix[14] + (float) cameraZ;
         float yaw = -renderBodyYaw * ((float) Math.PI / 180.0f);
         float yawCos = (float) Math.cos(yaw), yawSin = (float) Math.sin(yaw);
-        float requestedScale = 0.5f + config.size();
+        BreastModelSizing.Transform sizeTransform = BreastModelSizing.forConfig(config);
         float[] attached = POINT_SCRATCH.get()[0];
         int outputIndex = 0;
         for (int layer = 0; layer < SoftbodyGridLayout.LAYERS; layer++) {
             float modelDepthExtension = Math.max(0.0f, depthScale - 1.0f) * SoftbodyGridLayout.DEPTH
-                    * (requestedScale * layer / (SoftbodyGridLayout.LAYERS - 1.0f));
+                    * (sizeTransform.scale() * layer / (SoftbodyGridLayout.LAYERS - 1.0f));
             for (int row = 0; row < SoftbodyGridLayout.ROWS; row++) {
                 for (int col = 0; col < SoftbodyGridLayout.COLS; col++) {
                     int node = SoftbodyGridLayout.index(col, row, layer);
-                    float restX = engine.nodeRestPositionX(node), restY = engine.nodeRestPositionY(node);
-                    float restZ = engine.nodeRestPositionZ(node);
-                    float depth = Math.clamp(-restZ / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
-                    float profile = depth * depth * (3.0f - 2.0f * depth);
-                    float nodeScale = 1.0f + (requestedScale - 1.0f) * profile;
-                    float localX = restX * nodeScale + engine.nodePositionX(node) - restX;
+                    var sized = sizeTransform.apply(engine.nodePositionX(node), engine.nodePositionY(node),
+                            engine.nodePositionZ(node));
+                    float localX = sized.x();
                     if (mirrorX) localX = -localX;
-                    float localY = restY * nodeScale + engine.nodePositionY(node) - restY;
-                    float localZ = restZ * nodeScale + engine.nodePositionZ(node) - restZ;
+                    float localY = sized.y();
+                    float localZ = sized.z();
                     BodyAttachmentMath.transformBreastPoint(config, side, localX, localY, localZ,
                             0.0f, attached, 0);
                     float worldX = tx + m00 * attached[0] + m10 * attached[1] + m20 * attached[2];

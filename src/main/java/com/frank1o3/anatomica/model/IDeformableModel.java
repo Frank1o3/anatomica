@@ -40,6 +40,9 @@ public interface IDeformableModel {
     /** Model-specific neutral size multiplier; the standard block model is slightly reduced. */
     default float renderScale() { return 1.0f; }
 
+    /** Local point kept fixed while the complete model is resized. */
+    default Vec3 sizePivot() { return Vec3.ZERO; }
+
     /** Depth ratio used to extend the matching FlexiCollision breast-mesh vertices. */
     default float collisionDepthScale() { return 1.0f; }
 
@@ -52,22 +55,9 @@ public interface IDeformableModel {
         return NodeSkinning.skinAll(baseVertices(), engine);
     }
 
-    /** Skins and applies Anatomica's depth-profiled size response in one pass. */
+    /** Skins and uniformly resizes the complete model around its size pivot. */
     default Vec3[] deform(IPhysicsEngine engine, float targetScale, float depth) {
-        Vec3[] positions = deform(engine);
-        ModelVertex[] vertices = baseVertices();
-        float inverseDepth = depth == 0.0f ? 0.0f : 1.0f / depth;
-        for (int i = 0; i < positions.length; i++) {
-            Vec3 rest = vertices[i].restPosition();
-            float ratio = depth == 0.0f ? 0.0f : Math.clamp(-rest.z() * inverseDepth, 0.0f, 1.0f);
-            float profile = ratio * ratio * (3.0f - 2.0f * ratio);
-            float localScale = 1.0f + (targetScale - 1.0f) * profile;
-            Vec3 position = positions[i];
-            positions[i] = new Vec3(
-                    rest.x() * localScale + position.x() - rest.x(),
-                    rest.y() * localScale + position.y() - rest.y(),
-                    rest.z() * localScale + position.z() - rest.z());
-        }
-        return positions;
+        return NodeSkinning.skinAll(baseVertices(), engine, targetScale, sizePivot());
     }
+
 }

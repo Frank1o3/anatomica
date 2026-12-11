@@ -6,7 +6,7 @@ Anatomica lets you tune your player character’s anatomy in game. It keeps the 
 
 - Choose **Male** or **Female** in Character Settings. Male uses the regular player model.
 - For female characters, adjust the bust and body shape, including the waist, hips, and thighs.
-- Tune movement physics, choose a model, and adjust the skin’s UV mapping if a shape does not line up with a particular skin.
+- Tune movement physics, choose Classic or Deep Cuboid, and adjust the skin’s UV mapping if a shape does not line up with a particular skin.
 - Set female hurt sounds, including volume, pitch, reaction style, and whether to play them alongside the vanilla sound.
 - Preview edits on your character as you make them.
 

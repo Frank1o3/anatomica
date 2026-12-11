@@ -8,6 +8,7 @@ import com.frank1o3.anatomica.client.registry.AnatomicaRegistries;
 import com.frank1o3.anatomica.client.physics.SoftbodyGridLayout;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
 import com.frank1o3.anatomica.client.physics.WorldBlockContactResolver;
+import com.frank1o3.anatomica.client.model.BreastModelSizing;
 import com.frank1o3.anatomica.physics.BodyAttachmentMath;
 import com.frank1o3.franklylib.Vec3;
 import net.minecraft.world.level.Level;
@@ -281,18 +282,16 @@ public final class ClientBodyPhysics {
         float angle = attachmentSide * Math.min(config.cleavage() * 100.0f, 10.0f)
                 * (float) Math.PI / 180.0f;
         float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
-        float requestedScale = 0.5f + config.size();
+        BreastModelSizing.Transform sizeTransform = BreastModelSizing.forConfig(config);
         float sideCenter = -attachmentSide * (BodyAttachmentMath.SIDE_X_OFFSET + config.spread());
 
         for (int node = 0; node < engine.nodeCount(); node++) {
             if (engine.isNodeFixed(node)) continue;
-            Vec3 rest = engine.nodeRestPosition(node);
-            float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
-            float profile = depth * depth * (3.0f - 2.0f * depth);
-            float localScale = 1.0f + (requestedScale - 1.0f) * profile;
-            float localX = rest.x() * localScale + engine.nodePositionX(node) - rest.x();
-            float localY = rest.y() + engine.nodePositionY(node) - rest.y();
-            float localZ = rest.z() * localScale + engine.nodePositionZ(node) - rest.z();
+            Vec3 sized = sizeTransform.apply(engine.nodePositionX(node), engine.nodePositionY(node),
+                    engine.nodePositionZ(node));
+            float localX = sized.x();
+            float localY = sized.y();
+            float localZ = sized.z();
             float nodeX = sideCenter + localX * cos + localZ * sin + config.offsetX();
             float nodeY = localY + BodyAttachmentMath.BASE_Y_OFFSET + config.offsetY();
             float nodeZ = -localX * sin + localZ * cos
@@ -438,23 +437,17 @@ public final class ClientBodyPhysics {
     }
 
     private static void fillContactPositions(IPhysicsEngine engine, int side, IBodyConfig config, float[][] output) {
-        float requestedScale = 0.5f + config.size();
+        BreastModelSizing.Transform sizeTransform = BreastModelSizing.forConfig(config);
         float sideCenter = -side * (BodyAttachmentMath.SIDE_X_OFFSET + config.spread());
         float angle = side * Math.min(config.cleavage() * 100.0f, 10.0f) * (float) Math.PI / 180.0f;
         float cos = (float) Math.cos(angle);
         float sin = (float) Math.sin(angle);
         for (int i = 0; i < engine.nodeCount(); i++) {
-            Vec3 rest = engine.nodeRestPosition(i);
             Vec3 current = engine.nodePosition(i);
-            float depth = Math.clamp(-rest.z() / SoftbodyGridLayout.DEPTH, 0.0f, 1.0f);
-            float profile = depth * depth * (3.0f - 2.0f * depth);
-            float localScale = 1.0f + (requestedScale - 1.0f) * profile;
-            float x = rest.x() * localScale + current.x() - rest.x();
-            float y = rest.y() * localScale + current.y() - rest.y();
-            float z = rest.z() * localScale + current.z() - rest.z();
-            output[0][i] = sideCenter + x * cos + z * sin;
-            output[1][i] = y;
-            output[2][i] = -x * sin + z * cos;
+            Vec3 sized = sizeTransform.apply(current.x(), current.y(), current.z());
+            output[0][i] = sideCenter + sized.x() * cos + sized.z() * sin;
+            output[1][i] = sized.y();
+            output[2][i] = -sized.x() * sin + sized.z() * cos;
         }
     }
 

@@ -59,15 +59,19 @@ public final class BodyPhysicsTicker {
         for (Player player : client.level.players()) {
             var uuid = player.getUUID();
             activeEntityIds.add(uuid);
-            if (!SoftbodySolverTuning.flexiCollisionIntegration()) continue;
             if (!EntityBodyData.INSTANCE.has(uuid)) {
-                FlexiCollisionBridge.updateDeformableColliders(uuid, EMPTY_VERTICES, EMPTY_VERTICES);
+                if (SoftbodySolverTuning.flexiCollisionIntegration()) {
+                    FlexiCollisionBridge.updateDeformableColliders(uuid, EMPTY_VERTICES, EMPTY_VERTICES);
+                }
                 continue;
             }
             IBodyConfig config = EntityBodyData.INSTANCE.get(uuid);
             LivingEntityLike adapter = new ClientLivingEntityAdapter(player);
             ClientBodyPhysics physics = ClientBodyPhysics.get(uuid);
             physics.tick(FIXED_DELTA_TIME, adapter, config, client.level);
+            // Simulation is entirely owned by Anatomica. FlexiCollision only
+            // consumes the optional collider snapshot produced from that state.
+            if (!SoftbodySolverTuning.flexiCollisionIntegration()) continue;
             boolean breastCollisionEnabled = SoftbodySolverTuning.breastMeshCollisions()
                     && config.gender() == com.frank1o3.anatomica.config.Gender.FEMALE && config.breastsEnabled();
             float[] leftVertices = LEFT_BREAST_SCRATCH.get();

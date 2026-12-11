@@ -36,8 +36,8 @@ public final class BodyAttachmentMath {
                 config.offsetX() + sideSign * (SIDE_X_OFFSET + config.spread()),
                 BASE_Y_OFFSET + config.offsetY(),
                 BASE_Z_OFFSET - config.offsetZ());
-        // Body size is applied by the mesh deformer, weighted toward the front
-        // of the mound, so the chest-side attachment footprint stays fixed.
+        // The mesh deformer scales around the model's upper torso anchor so the
+        // attachment point stays fixed while the full shape changes size.
         float scale = 1.0f;
 
         // Cleavage is a presentation setting: rotate each breast away from the
