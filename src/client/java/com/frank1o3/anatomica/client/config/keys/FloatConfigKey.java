@@ -32,7 +32,7 @@ public final class FloatConfigKey extends BodyConfigKey<Float> {
         if (value == null || value.isNaN()) {
             return defaultValue();
         }
-        return Mth.clamp(value, min, max);
+        return Math.clamp(value, min, max);
     }
 
     @Override

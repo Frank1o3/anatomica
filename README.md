@@ -8,6 +8,7 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 - Choose from Classic or Deep Cuboid breast shapes, plus several physics engines.
 - Adjust movement response, softness, damping, and armor rendering.
 - Preview changes on your player while editing.
+- Save and load named body profiles, then share them as JSON files.
 - Supports multiplayer synchronization and mod-added models or physics engines.
 
 ## Requirements
@@ -31,15 +32,15 @@ For local development, Gradle automatically uses a sibling `../franklylib` check
 
 Press **B** to open the customization screen. You can change the key in Minecraft's **Controls** menu.
 
-The screen has five sections:
+The customization screen has sections for the bust, body shape, physics, solver, model, and texture:
 
-- **General:** enable the attachment and adjust its size, position, spread, and related options.
-- **Shape:** enable and adjust the body shape.
+- **Bust / Body / Hips / Buttocks / Thighs:** adjust each part of the body shape. **Reset section** restores defaults for the current section.
 - **Physics:** tune motion response and damping, or disable physics.
+- **Solver:** adjust substeps and constraint passes. Left-click or drag sliders to set values; right-click a slider to reset it. **Diagnostics** shows the selected engine, SIMD and FlexiCollision availability, and current solver values.
 - **Model:** choose a physics engine and attachment model.
-- **UV / Texture:** adjust the texture coordinates for each face; reset them if needed.
+- **UV / Texture:** adjust the texture coordinates for each face; reset the selected side or the full section.
 
-Changes are saved to `config/anatomica/players/<player-uuid>.json`. Each player manages their own settings. In multiplayer, clients need Anatomica installed to use the customization screen; the server synchronizes player settings to other clients.
+Changes are saved to `config/anatomica/body.json`. Open **Body profiles** from Character Settings to save named looks or load a saved one. Profile JSON files are stored in `config/anatomica/profiles`; copy a file into that folder to import it or share it with another player. Each player manages their own settings. In multiplayer, clients need Anatomica installed to use the customization screen; the server synchronizes player settings to other clients.
 
 Server moderators can adjust the vanilla player hitbox with `/anatomica hitbox set <player> <width> <height>`, where width and height are multipliers from `0.25` to `4`. Use `/anatomica hitbox get <player>` to inspect the current values or `/anatomica hitbox reset <player>` to restore the default. The setting is synchronized and saved with the player.
 

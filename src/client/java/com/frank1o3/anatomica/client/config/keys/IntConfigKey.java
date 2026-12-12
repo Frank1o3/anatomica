@@ -29,7 +29,7 @@ public class IntConfigKey extends BodyConfigKey<Integer> {
 
     @Override
     public Integer clamp(Integer value) {
-        return value == null ? defaultValue() : Mth.clamp(value, min, max);
+        return value == null ? defaultValue() : Math.clamp(value, min, max);
     }
 
     @Override

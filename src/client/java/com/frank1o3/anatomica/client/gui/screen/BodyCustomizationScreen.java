@@ -44,7 +44,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private static final int PADDING = 12;
     private static final int NAV_WIDTH = 104;
     private static final int ROW_HEIGHT = 22;
-    private static final int SOLVER_ROW_SPACING = 25;
+    private static final int SOLVER_ROW_SPACING = 22;
     private static final int PREVIEW_GAP = 12;
     private static final int MAX_PREVIEW_WIDTH = 220;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
@@ -75,7 +75,6 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private UVDirection currentUvFace = UVDirection.NORTH;
     private IBodyConfig working;
     private FaceUVPicker faceUvPicker;
-
     public BodyCustomizationScreen(@Nullable Screen parent) {
         super(Component.empty(), parent, preferredPanelWidth(), PANEL_HEIGHT);
         setUiStyle(PANEL_STYLE);
@@ -98,7 +97,6 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     @Override
     protected void init() {
         super.init();
-
         if (working == null) {
             Minecraft client = Minecraft.getInstance();
             working = client.player != null
@@ -318,6 +316,14 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 SoftbodySolverTuning.adaptationRate(), SoftbodySolverTuning.MIN_ADAPTATION_RATE,
                 SoftbodySolverTuning.MAX_ADAPTATION_RATE, AdvancedSoftbodySolverConfig.ADAPTATION_RATE,
                 SoftbodySolverTuning::setAdaptationRate));
+        addRenderableWidget(FranklyButton.builder()
+                .bounds(x, panelY() + PANEL_HEIGHT - 52, contentWidth(), 20)
+                .message(Component.translatable("button.anatomica.solver_diagnostics"))
+                .onPress(button -> Minecraft.getInstance().gui.setScreen(
+                        new SolverDiagnosticsScreen(this, working.physicsEngineId(), working.modelId())))
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build());
         addDoneButton();
     }
 
@@ -617,13 +623,77 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     }
 
     private void addDoneButton() {
+        int x = panelX() + PADDING + NAV_WIDTH + 8;
+        int y = panelY() + PANEL_HEIGHT - 24;
+        int width = contentWidth();
+        int resetWidth = Math.min(92, Math.max(72, width / 3));
         addRenderableWidget(FranklyButton.builder()
-                .bounds(panelX() + PADDING + NAV_WIDTH + 8, panelY() + PANEL_HEIGHT - 24, contentWidth(), 20)
+                .bounds(x, y, resetWidth, 20)
+                .message(Component.translatable("button.anatomica.reset_section"))
+                .onPress(btn -> resetCurrentSection())
+                .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
+                .build());
+        addRenderableWidget(FranklyButton.builder()
+                .bounds(x + resetWidth + 6, y, width - resetWidth - 6, 20)
                 .message(Component.translatable("gui.done"))
                 .onPress(btn -> onClose())
                 .style(ACCENT_STYLE)
                 .animation(HOVER_ANIMATION)
                 .build());
+    }
+
+    private void resetCurrentSection() {
+        BodyConfig defaults = new BodyConfig();
+        switch (currentTab) {
+            case BUST -> {
+                working.setBreastsEnabled(working.gender() == com.frank1o3.anatomica.config.Gender.FEMALE
+                        || defaults.breastsEnabled());
+                working.setSize(defaults.size());
+                working.setPetite(defaults.petite());
+                working.setOffsetX(defaults.offsetX());
+                working.setOffsetY(defaults.offsetY());
+                working.setOffsetZ(defaults.offsetZ());
+                working.setSpread(defaults.spread());
+                working.setCleavage(defaults.cleavage());
+                working.setShowInArmor(defaults.showInArmor());
+            }
+            case BODY -> {
+                working.setBodyShapeEnabled(defaults.bodyShapeEnabled());
+                working.setWaist(defaults.waist());
+            }
+            case HIPS -> {
+                working.setBodyShapePreset(defaults.bodyShapePreset());
+                working.setHips(defaults.hips());
+                working.setHipCurveStart(defaults.hipCurveStart());
+            }
+            case BUTTOCKS -> working.setSeatDepth(defaults.seatDepth());
+            case THIGHS -> working.setThighShape(defaults.thighShape());
+            case PHYSICS -> {
+                working.setPhysicsEnabled(defaults.physicsEnabled());
+                working.setIndependentSides(defaults.independentSides());
+                working.setArmorPhysicsEnabled(defaults.armorPhysicsEnabled());
+                working.setBounceStrength(defaults.bounceStrength());
+                working.setSoftness(defaults.softness());
+                working.setMotionResponse(defaults.motionResponse());
+                working.setPhysicsDamping(defaults.physicsDamping());
+                working.setSagStrength(defaults.sagStrength());
+            }
+            case SOLVER -> {
+                SoftbodySolverTuning.resetToDefaults();
+                AnatomicaClientNetworking.sendFlexiCollisionIntegrationState();
+            }
+            case MODEL -> {
+                working.setPhysicsEngineId(AnatomicaConfig.PHYSICS_ENGINE_ID.defaultValue());
+                working.setModelId(AnatomicaConfig.MODEL_ID.defaultValue());
+            }
+            case UV -> {
+                working.setLeftUvLayout(defaults.leftUvLayout());
+                working.setRightUvLayout(defaults.rightUvLayout());
+            }
+        }
+        if (currentTab != Tab.SOLVER) pushToServer();
+        rebuildWidgets();
     }
 
     private FranklySlider sizeSlider(int x, int y, int width) {

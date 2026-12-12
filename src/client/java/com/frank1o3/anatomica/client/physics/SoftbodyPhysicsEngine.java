@@ -635,7 +635,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private void collectSpringForces(
             IBodyConfig config,
             float deltaTime) {
-        float softness = Mth.clamp(config.softness(), 0.0f, 1.0f);
+        float softness = Math.clamp(config.softness(), 0.0f, 1.0f);
 
         /*
          * Softness controls how much the baseline spring stiffness is reduced.
@@ -644,12 +644,12 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
          * handled separately.
          */
         float stiffness = SPRING_STIFFNESS_BASE
-                * Mth.clamp(
+                * Math.clamp(
                         SPRING_STIFFNESS_SOFTNESS_BASE - softness * SPRING_STIFFNESS_SOFTNESS_SCALE,
                         SPRING_STIFFNESS_MIN,
                         SPRING_STIFFNESS_MAX);
         float damping = SPRING_DAMPING_BASE
-                * Mth.clamp(
+                * Math.clamp(
                         SPRING_DAMPING_SOFTNESS_BASE - softness * SPRING_DAMPING_SOFTNESS_SCALE,
                         SPRING_DAMPING_MIN,
                         SPRING_DAMPING_MAX);
@@ -745,7 +745,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         float entityVerticalVelocity = state.onGround()
                 ? 0.0f
                 : state.verticalVelocity();
-        float verticalMotion = Mth.clamp(
+        float verticalMotion = Math.clamp(
                 !state.onGround() && Math.abs(entityVerticalVelocity) > GEOMETRY_EPSILON
                         ? entityVerticalVelocity
                         : !state.onGround() ? state.motion().y() : 0.0f,
@@ -1000,15 +1000,15 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             /*
              * Safety only. Normal behavior should live well below this limit.
              */
-            velX[i] = Mth.clamp(
+            velX[i] = Math.clamp(
                     velX[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velY[i] = Mth.clamp(
+            velY[i] = Math.clamp(
                     velY[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velZ[i] = Mth.clamp(
+            velZ[i] = Math.clamp(
                     velZ[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
@@ -1039,7 +1039,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     private void solveDistanceConstraints(
             IBodyConfig config,
             float deltaTime) {
-        float softness = Mth.clamp(
+        float softness = Math.clamp(
                 config.softness(),
                 0.0f,
                 1.0f);
@@ -1200,15 +1200,15 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             if (Math.abs(velZ[i]) < VELOCITY_EPSILON) {
                 velZ[i] = 0.0f;
             }
-            velX[i] = Mth.clamp(
+            velX[i] = Math.clamp(
                     velX[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velY[i] = Mth.clamp(
+            velY[i] = Math.clamp(
                     velY[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velZ[i] = Mth.clamp(
+            velZ[i] = Math.clamp(
                     velZ[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
@@ -1278,12 +1278,12 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
          *
          * Quiet systems progressively return toward their baseline damping.
          */
-        float velocityTerm = Mth.clamp(
+        float velocityTerm = Math.clamp(
                 velocityActivity
                         / MAX_VELOCITY,
                 0.0f,
                 1.0f);
-        float deformationTerm = Mth.clamp(
+        float deformationTerm = Math.clamp(
                 deformationActivity
                         / DEFORMATION_NORMALIZER,
                 0.0f,
@@ -1296,7 +1296,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
          * Softness still matters, but it no longer completely determines the
          * damping.
          */
-        float softness = Mth.clamp(
+        float softness = Math.clamp(
                 config.softness(),
                 0.0f,
                 1.0f);
@@ -1316,7 +1316,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
         dynamicDamping = Mth.lerp(
                 adaptationRate,
                 dynamicDamping,
-                Mth.clamp(
+                Math.clamp(
                         target,
                         MIN_DYNAMIC_DAMPING,
                         MAX_DYNAMIC_DAMPING));
@@ -1329,7 +1329,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
          * number of physics iterations does not unexpectedly change the
          * material's damping.
          */
-        float referenceDamping = Mth.clamp(
+        float referenceDamping = Math.clamp(
                 dynamicDamping - (physicsDamping - 0.5f) * 0.2f,
                 MIN_DYNAMIC_DAMPING,
                 MAX_DYNAMIC_DAMPING);
@@ -1373,7 +1373,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
              * Preserve the working default envelope.
              */
             float lateralBound = halfWidth * LATERAL_BOUND_SCALE;
-            posX[i] = Mth.clamp(
+            posX[i] = Math.clamp(
                     posX[i],
                     rest.x()
                             - lateralBound,
@@ -1381,7 +1381,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
                             + lateralBound);
             float upwardBound = halfHeight * VERTICAL_BOUND_SCALE;
             float downwardBound = halfHeight * VERTICAL_BOUND_SCALE;
-            posY[i] = Mth.clamp(
+            posY[i] = Math.clamp(
                     posY[i],
                     rest.y()
                             - upwardBound,
@@ -1395,12 +1395,12 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
                  */
                 float minimumZ = poseZ[i] * MIN_DEPTH_SCALE;
                 float maximumZ = poseZ[i] * MAX_DEPTH_SCALE;
-                posZ[i] = Mth.clamp(
+                posZ[i] = Math.clamp(
                         posZ[i],
                         minimumZ,
                         maximumZ);
             } else {
-                posZ[i] = Mth.clamp(
+                posZ[i] = Math.clamp(
                         posZ[i],
                         -SoftbodyGridLayout.PHYSICS_DEPTH
                                 * POSITIVE_DEPTH_MIN,
@@ -1525,7 +1525,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
             return 1.0f;
         }
         Vec3 rest = layout.restPositions()[index];
-        return Mth.clamp(-rest.z() / depth, 0.0f, 1.0f);
+        return Math.clamp(-rest.z() / depth, 0.0f, 1.0f);
     }
 
     private float inverseMass(
@@ -1614,7 +1614,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
          * Prevent a huge stalled-frame delta from injecting a massive amount
          * of physical energy in one call.
          */
-        return Mth.clamp(
+        return Math.clamp(
                 deltaTime,
                 DELTA_TIME_MIN,
                 DELTA_TIME_MAX);
@@ -1689,7 +1689,7 @@ public final class SoftbodyPhysicsEngine implements IPhysicsEngine {
     public void interpolate(
             float partialTick) {
 
-        float t = Mth.clamp(
+        float t = Math.clamp(
                 partialTick,
                 0.0f,
                 1.0f);

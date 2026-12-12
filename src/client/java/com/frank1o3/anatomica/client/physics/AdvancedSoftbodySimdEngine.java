@@ -652,7 +652,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
     private void collectSpringForces(
             IBodyConfig config,
             float deltaTime) {
-        float softness = Mth.clamp(config.softness(), 0.0f, 1.0f);
+        float softness = Math.clamp(config.softness(), 0.0f, 1.0f);
 
         /*
          * Softness controls how much the baseline spring stiffness is reduced.
@@ -661,13 +661,13 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
          * handled separately.
          */
         float stiffness = SPRING_STIFFNESS_BASE
-                * Mth.clamp(
+                * Math.clamp(
                         SPRING_STIFFNESS_SOFTNESS_BASE
                                 - softness * AdvancedSoftbodySolverConfig.SPRING_STIFFNESS_SOFTNESS_SCALE,
                         SPRING_STIFFNESS_MIN,
                         SPRING_STIFFNESS_MAX);
         float damping = SPRING_DAMPING_BASE
-                * Mth.clamp(
+                * Math.clamp(
                         SPRING_DAMPING_SOFTNESS_BASE
                                 - softness * AdvancedSoftbodySolverConfig.SPRING_DAMPING_SOFTNESS_SCALE,
                         SPRING_DAMPING_MIN,
@@ -758,7 +758,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         float entityVerticalVelocity = state.onGround()
                 ? 0.0f
                 : state.verticalVelocity();
-        float verticalMotion = Mth.clamp(
+        float verticalMotion = Math.clamp(
                 !state.onGround() && Math.abs(entityVerticalVelocity) > GEOMETRY_EPSILON
                         ? entityVerticalVelocity
                         : !state.onGround() ? state.motion().y() : 0.0f,
@@ -995,11 +995,11 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         }
         for (; i < posX.length; i++) {
             float invMass = nodeInverseMass[i];
-            velX[i] = Mth.clamp((velX[i] + forceX[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
+            velX[i] = Math.clamp((velX[i] + forceX[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velY[i] = Mth.clamp((velY[i] + forceY[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
+            velY[i] = Math.clamp((velY[i] + forceY[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velZ[i] = Mth.clamp((velZ[i] + forceZ[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
+            velZ[i] = Math.clamp((velZ[i] + forceZ[i] * invMass * deltaTime) * damping, -MAX_VELOCITY,
                     MAX_VELOCITY);
         }
     }
@@ -1037,7 +1037,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
     private void solveDistanceConstraints(
             IBodyConfig config,
             float deltaTime) {
-        float softness = Mth.clamp(
+        float softness = Math.clamp(
                 config.softness(),
                 0.0f,
                 1.0f);
@@ -1198,15 +1198,15 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
             if (Math.abs(velZ[i]) < VELOCITY_EPSILON) {
                 velZ[i] = 0.0f;
             }
-            velX[i] = Mth.clamp(
+            velX[i] = Math.clamp(
                     velX[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velY[i] = Mth.clamp(
+            velY[i] = Math.clamp(
                     velY[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
-            velZ[i] = Mth.clamp(
+            velZ[i] = Math.clamp(
                     velZ[i],
                     -MAX_VELOCITY,
                     MAX_VELOCITY);
@@ -1279,12 +1279,12 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
          *
          * Quiet systems progressively return toward their baseline damping.
          */
-        float velocityTerm = Mth.clamp(
+        float velocityTerm = Math.clamp(
                 velocityActivity
                         / MAX_VELOCITY,
                 0.0f,
                 1.0f);
-        float deformationTerm = Mth.clamp(
+        float deformationTerm = Math.clamp(
                 deformationActivity
                         / DEFORMATION_NORMALIZER,
                 0.0f,
@@ -1297,7 +1297,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
          * Softness still matters, but it no longer completely determines the
          * damping.
          */
-        float softness = Mth.clamp(
+        float softness = Math.clamp(
                 config.softness(),
                 0.0f,
                 1.0f);
@@ -1317,7 +1317,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
         dynamicDamping = Mth.lerp(
                 adaptationRate,
                 dynamicDamping,
-                Mth.clamp(
+                Math.clamp(
                         target,
                         MIN_DYNAMIC_DAMPING,
                         MAX_DYNAMIC_DAMPING));
@@ -1330,7 +1330,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
          * number of physics iterations does not unexpectedly change the
          * material's damping.
          */
-        float referenceDamping = Mth.clamp(
+        float referenceDamping = Math.clamp(
                 dynamicDamping - (physicsDamping - 0.5f) * 0.2f,
                 MIN_DYNAMIC_DAMPING,
                 MAX_DYNAMIC_DAMPING);
@@ -1396,9 +1396,9 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
                     .intoArray(posZ, i);
         }
         for (; i < posX.length; i++) {
-            posX[i] = Mth.clamp(posX[i], restPosX[i] - lateralBound, restPosX[i] + lateralBound);
-            posY[i] = Mth.clamp(posY[i], restPosY[i] - verticalBound, restPosY[i] + verticalBound);
-            posZ[i] = Mth.clamp(posZ[i], restPosZ[i] * MIN_DEPTH_SCALE, restPosZ[i] * MAX_DEPTH_SCALE);
+            posX[i] = Math.clamp(posX[i], restPosX[i] - lateralBound, restPosX[i] + lateralBound);
+            posY[i] = Math.clamp(posY[i], restPosY[i] - verticalBound, restPosY[i] + verticalBound);
+            posZ[i] = Math.clamp(posZ[i], restPosZ[i] * MIN_DEPTH_SCALE, restPosZ[i] * MAX_DEPTH_SCALE);
         }
     }
 
@@ -1518,7 +1518,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
             return 1.0f;
         }
         Vec3 rest = layout.restPositions()[index];
-        return Mth.clamp(-rest.z() / depth, 0.0f, 1.0f);
+        return Math.clamp(-rest.z() / depth, 0.0f, 1.0f);
     }
 
     private float inverseMass(
@@ -1606,7 +1606,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
          * Prevent a huge stalled-frame delta from injecting a massive amount
          * of physical energy in one call.
          */
-        return Mth.clamp(
+        return Math.clamp(
                 deltaTime,
                 DELTA_TIME_MIN,
                 DELTA_TIME_MAX);
@@ -1681,7 +1681,7 @@ public final class AdvancedSoftbodySimdEngine implements IPhysicsEngine {
     public void interpolate(
             float partialTick) {
 
-        float t = Mth.clamp(
+        float t = Math.clamp(
                 partialTick,
                 0.0f,
                 1.0f);

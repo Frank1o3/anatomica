@@ -90,6 +90,19 @@ public final class SoftbodySolverTuning {
     public static void setBreastMeshCollisions(boolean value) { breastMeshCollisions = value; }
     public static void setFlexiCollisionIntegration(boolean value) { flexiCollisionIntegration = value; }
 
+    /** Restores all client-local solver options to their shipped defaults. */
+    public static void resetToDefaults() {
+        standardSubsteps = AdvancedSoftbodySolverConfig.PHYSICS_ITERATIONS;
+        optimizedSubsteps = AdvancedSoftbodySolverConfig.OPTIMIZED_PHYSICS_ITERATIONS;
+        constraintPasses = 1;
+        reactivityScale = AdvancedSoftbodySolverConfig.REACTIVITY_SCALE;
+        adaptationRate = AdvancedSoftbodySolverConfig.ADAPTATION_RATE;
+        worldBlockContacts = false;
+        breastMeshCollisions = true;
+        flexiCollisionIntegration = true;
+        save();
+    }
+
     public static void save() {
         Properties values = new Properties();
         values.setProperty("standard_substeps", Integer.toString(standardSubsteps));

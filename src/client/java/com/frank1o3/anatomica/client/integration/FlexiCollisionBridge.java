@@ -35,7 +35,7 @@ public final class FlexiCollisionBridge {
         updateDeformableColliders(player.getUUID(), new float[0], new float[0]);
     }
 
-    private static boolean isCompatible() {
+    public static boolean isCompatible() {
         var loader = FabricLoader.getInstance();
         var container = loader.getModContainer("flexicollision").orElse(null);
         if (container == null) return false;

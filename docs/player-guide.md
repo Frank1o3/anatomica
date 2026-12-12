@@ -2,11 +2,13 @@
 
 Anatomica settings are edited in game and stored separately for each Minecraft profile on the client. Press **B** to open the customization screen. The key can be changed under **Controls**.
 
+From Character Settings, open **Body profiles** to save the current look under a name or load a saved profile. Copy profile JSON files into `config/anatomica/profiles` to import or share them.
+
 ## Customization sections
 
 ### General
 
-Enable or hide the attachment, choose its size and volume, adjust its position, spread, and shape details, and choose whether it appears with armor.
+Enable or hide the attachment, choose its size and volume, adjust its position, spread, and shape details, and choose whether it appears with armor. **Reset section** restores the defaults for the current section.
 
 ### Shape
 
@@ -24,7 +26,9 @@ See [model credits](model-credits.md) for source references and details.
 
 ### Solver
 
-Anatomica advances body physics on its own. World block contacts, animated breast colliders, and FlexiCollision integration are optional collision features; disabling them does not stop the softbody simulation. FlexiCollision is only needed when its collider integration is enabled.
+Anatomica advances body physics on its own. World block contacts, animated breast colliders, and FlexiCollision integration are optional collision features; disabling them does not stop the softbody simulation. FlexiCollision is only needed when its collider integration is enabled. The **Diagnostics** screen reports the selected engine, SIMD support, FlexiCollision availability, and the current solver values.
+
+Solver sliders respond to left-click and drag as normal. Right-click a slider to restore its default. Higher substep or constraint counts can increase CPU use.
 
 ### UV / Texture
 
@@ -36,4 +40,4 @@ Each player's client stores their own profile and sends changes to the server. T
 
 ## Profile files
 
-Profiles are stored at `config/anatomica/players/<player-uuid>.json`. The file can be backed up or moved with the Minecraft profile. In-game changes save automatically.
+The active body configuration is stored at `config/anatomica/body.json`. Named profiles are stored as JSON files in `config/anatomica/profiles` and can be backed up or copied to another Minecraft installation. In-game changes save automatically.

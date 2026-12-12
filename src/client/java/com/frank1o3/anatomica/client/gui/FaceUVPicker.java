@@ -1,23 +1,26 @@
 package com.frank1o3.anatomica.client.gui;
 
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+
 import com.frank1o3.anatomica.uv.UVDirection;
 import com.frank1o3.anatomica.uv.UVLayout;
 import com.frank1o3.anatomica.uv.UVQuad;
 import com.frank1o3.franklylib.client.gui.style.FranklyUiStyle;
 import com.frank1o3.franklylib.client.gui.style.FranklyUiStyles;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * A FranklyLib-styled widget for per-face UV editing on the player's skin
@@ -93,15 +96,15 @@ public final class FaceUVPicker extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         var player = Minecraft.getInstance().player;
         // Background frame & skin texture.
         FranklyUiStyles.resolve(style, new FranklyUiStyle(0xFF222222, 0xFF222222, 0xFF222222,
                 0xFF555577, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0,
                 FranklyUiStyle.BorderType.SQUARE, 0, 1))
-                .drawBox(graphics, getX() - 1, getY() - 1, width + 2, height + 2, isHoveredOrFocused(), active);
+                .drawBox(graphics, getX() - 1, getY() - 1, width + 2, height + 2, isHighlighted(), active);
         if (player != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, player.getSkin().body().texturePath(),
+            graphics.blit(GuiPipeline.TEXTURED, player.getSkin().body().texturePath(),
                     getX(), getY(), // destination x, y
                     0.0f, 0.0f, // source u, v (top-left of the skin)
                     width, height, // destination width, height (scaled up to widget size)
@@ -152,8 +155,17 @@ public final class FaceUVPicker extends AbstractWidget {
 
         // Short face code label inside box if clear
         if (!faded && rx2 - rx1 > 8 && ry2 - ry1 > 8) {
-            graphics.text(Minecraft.getInstance().font, Component.literal(dir.getShortName()), rx1 + 2, ry1 + 2,
-                    0xFF_FFFFFF, false);
+            String shortName = Objects.requireNonNullElse(
+                    dir.getShortName(),
+                    "N");
+
+            graphics.text(
+                    Minecraft.getInstance().font,
+                    Component.literal(shortName),
+                    rx1 + 2,
+                    ry1 + 2,
+                    0xFF_FFFFFF,
+                    false);
         }
     }
 
@@ -162,7 +174,7 @@ public final class FaceUVPicker extends AbstractWidget {
     }
 
     @Override
-    public void onClick(MouseButtonEvent event, boolean doubleClick) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubleClick) {
         int mx = (int) ((event.x() - getX()) / scale());
         int my = (int) ((event.y() - getY()) / scale());
 
@@ -199,13 +211,13 @@ public final class FaceUVPicker extends AbstractWidget {
     }
 
     @Override
-    protected void onDrag(MouseButtonEvent event, double dragX, double dragY) {
+    protected void onDrag(@NonNull MouseButtonEvent event, double dragX, double dragY) {
         UVQuad quad = layout.get(selectedDirection);
         if (quad == null)
             return;
 
-        int mx = Mth.clamp((int) ((event.x() - getX()) / scale()), 0, TEXTURE_SIZE);
-        int my = Mth.clamp((int) ((event.y() - getY()) / scale()), 0, TEXTURE_SIZE);
+        int mx = Math.clamp((int) ((event.x() - getX()) / scale()), 0, TEXTURE_SIZE);
+        int my = Math.clamp((int) ((event.y() - getY()) / scale()), 0, TEXTURE_SIZE);
 
         if (draggingMin) {
             int newX1 = Math.min(mx, quad.x2() - 1);
@@ -219,7 +231,7 @@ public final class FaceUVPicker extends AbstractWidget {
     }
 
     @Override
-    public void onRelease(MouseButtonEvent event) {
+    public void onRelease(@NonNull MouseButtonEvent event) {
         if (draggingMin || draggingMax) {
             if (onCommit != null) {
                 onCommit.accept(layout);
@@ -229,6 +241,6 @@ public final class FaceUVPicker extends AbstractWidget {
     }
 
     @Override
-    public void updateWidgetNarration(NarrationElementOutput output) {
+    public void updateWidgetNarration(@NonNull NarrationElementOutput output) {
     }
 }

@@ -50,7 +50,7 @@ public final class WorldBlockContactResolver {
             int minZ = floor(worldZ - NODE_RADIUS), maxZ = floor(worldZ + NODE_RADIUS);
             for (int bx = minX; bx <= maxX; bx++) for (int by = minY; by <= maxY; by++) for (int bz = minZ; bz <= maxZ; bz++) {
                 mutable.set(bx, by, bz);
-                if (!level.hasChunkAt(mutable)) continue;
+                if (!level.hasChunk(mutable.getX() >> 4, mutable.getZ() >> 4)) continue;
                 VoxelShape shape = level.getBlockState(mutable).getCollisionShape(level, mutable);
                 if (shape.isEmpty()) continue;
                 for (AABB localBox : shape.toAabbs()) {

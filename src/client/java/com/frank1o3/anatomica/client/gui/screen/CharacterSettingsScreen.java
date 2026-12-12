@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.frank1o3.anatomica.client.config.BodyConfig;
 import com.frank1o3.anatomica.client.config.ClientBodyConfigStorage;
+import com.frank1o3.anatomica.client.gui.screen.BodyProfilesScreen;
 import com.frank1o3.anatomica.client.data.EntityBodyData;
 import com.frank1o3.anatomica.client.networking.AnatomicaClientNetworking;
 import com.frank1o3.anatomica.config.FemaleHurtSound;
@@ -24,7 +25,7 @@ import net.minecraft.resources.Identifier;
 /** Main gender selector and female-only settings entry point. */
 public final class CharacterSettingsScreen extends BaseFranklyScreen {
     private static final int PANEL_WIDTH = 420;
-    private static final int PANEL_HEIGHT = 288;
+    private static final int PANEL_HEIGHT = 330;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
     private static final Identifier CONTROL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "control");
     private static final Identifier ACCENT_STYLE = Identifier.fromNamespaceAndPath("anatomica", "accent");
@@ -75,6 +76,22 @@ public final class CharacterSettingsScreen extends BaseFranklyScreen {
                         Minecraft.getInstance().gui.setScreen(new BodyCustomizationScreen(this));
                     })
                     .style(ACCENT_STYLE)
+                    .animation(HOVER_ANIMATION)
+                    .build());
+            y += 30;
+
+            addRenderableWidget(FranklyButton.builder()
+                    .bounds(x, y, width, 22)
+                    .message(Component.translatable("button.anatomica.body_profiles"))
+                    .onPress(button -> {
+                        saveAndSync();
+                        reloadAfterBodyScreen = true;
+                        Minecraft.getInstance().gui.setScreen(new BodyProfilesScreen(this, working, profile -> {
+                            working = profile;
+                            saveAndSync();
+                        }));
+                    })
+                    .style(CONTROL_STYLE)
                     .animation(HOVER_ANIMATION)
                     .build());
             y += 30;

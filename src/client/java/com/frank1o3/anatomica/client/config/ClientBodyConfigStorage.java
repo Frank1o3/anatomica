@@ -75,7 +75,7 @@ public final class ClientBodyConfigStorage {
         return config;
     }
 
-    private static boolean normalize(BodyConfig config) {
+    static boolean normalize(BodyConfig config) {
         boolean changed = config.migrateLegacyDefaultUvLayouts();
         changed |= config.migrateLegacyDefaultPhysicsFeel();
         changed |= config.migrateLegacyBreastPlacement();
