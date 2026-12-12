@@ -65,6 +65,7 @@ public class AnatomicaClient implements ClientModInitializer {
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
+            AnatomicaClientNetworking.clearSendState();
             ClientBodyConfigStorage.closeAll();
             EntityBodyData.INSTANCE.clear();
             ClientBodyPhysics.clearAll();

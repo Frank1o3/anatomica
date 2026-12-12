@@ -23,6 +23,7 @@ public final class AnatomicaNetworking {
     private static final long MIN_UPLOAD_INTERVAL_NANOS = 250_000_000L;
     private static final Map<UUID, Long> LAST_UPLOAD_TIME = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> FLEXI_INTEGRATION_ENABLED = new ConcurrentHashMap<>();
+    private static final Map<UUID, BodySyncData> LAST_ACCEPTED_DATA = new ConcurrentHashMap<>();
 
     private AnatomicaNetworking() {
     }
@@ -37,6 +38,7 @@ public final class AnatomicaNetworking {
             UUID uuid = handler.player.getUUID();
             removePlayerState(uuid);
             FLEXI_INTEGRATION_ENABLED.remove(uuid);
+            LAST_ACCEPTED_DATA.remove(uuid);
             FlexiCollisionServerBridge.setIntegrationEnabled(server, uuid, false);
         });
 
@@ -73,7 +75,13 @@ public final class AnatomicaNetworking {
                 return;
             }
 
-            ServerEntityBodyData.get(sender.level().getServer()).put(uuid, payload.data());
+            ServerEntityBodyData serverData = ServerEntityBodyData.get(sender.level().getServer());
+            BodySyncData previous = serverData.has(uuid) ? serverData.get(uuid) : LAST_ACCEPTED_DATA.get(uuid);
+            if (payload.data().equals(previous)) {
+                return;
+            }
+            serverData.put(uuid, payload.data());
+            LAST_ACCEPTED_DATA.put(uuid, payload.data());
             FlexiCollisionServerBridge.setIntegrationEnabled(sender.level().getServer(), uuid,
                     flexiIntegrationEnabled(uuid));
             broadcastToTrackingPlayers(sender, new BodySyncPacket(uuid, payload.data()));
@@ -101,6 +109,7 @@ public final class AnatomicaNetworking {
      */
     public static void removePlayerState(UUID uuid) {
         LAST_UPLOAD_TIME.remove(uuid);
+        LAST_ACCEPTED_DATA.remove(uuid);
     }
 
     private static boolean isRateLimited(UUID uuid) {

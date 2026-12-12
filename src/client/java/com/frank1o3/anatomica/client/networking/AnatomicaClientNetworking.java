@@ -7,6 +7,7 @@ import com.frank1o3.anatomica.client.integration.FlexiCollisionBridge;
 import com.frank1o3.anatomica.client.physics.SoftbodySolverTuning;
 import com.frank1o3.anatomica.config.IBodyConfig;
 import com.frank1o3.anatomica.networking.BodySyncPacket;
+import com.frank1o3.anatomica.networking.BodySyncData;
 import com.frank1o3.anatomica.networking.BodySyncUploadPacket;
 import com.frank1o3.anatomica.networking.FlexiCollisionIntegrationPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -22,6 +23,8 @@ import java.util.UUID;
  * config up to the server whenever the GUI commits a change.
  */
 public final class AnatomicaClientNetworking {
+    private static BodySyncData lastSentConfig;
+    private static Boolean lastSentFlexiIntegration;
 
     private AnatomicaClientNetworking() {
     }
@@ -36,8 +39,12 @@ public final class AnatomicaClientNetworking {
     public static void sendFlexiCollisionIntegrationState() {
         boolean enabled = SoftbodySolverTuning.flexiCollisionIntegration();
         if (!enabled) FlexiCollisionBridge.clearSupplementalBoxes();
+        if (lastSentFlexiIntegration != null && lastSentFlexiIntegration == enabled) {
+            return;
+        }
         if (ClientPlayNetworking.canSend(FlexiCollisionIntegrationPacket.TYPE)) {
             ClientPlayNetworking.send(new FlexiCollisionIntegrationPacket(enabled));
+            lastSentFlexiIntegration = enabled;
         }
     }
 
@@ -56,8 +63,13 @@ public final class AnatomicaClientNetworking {
         BodyConfig bodyConfig = requireClientConfig(config);
         EntityBodyData.INSTANCE.put(uuid, bodyConfig); // update locally immediately, don't wait for the round trip
         ClientBodyConfigStorage.save(uuid, bodyConfig);
+        BodySyncData syncData = bodyConfig.toSyncData();
+        if (lastSentConfig != null && lastSentConfig.equals(syncData)) {
+            return;
+        }
         if (ClientPlayNetworking.canSend(BodySyncUploadPacket.TYPE)) {
-            ClientPlayNetworking.send(new BodySyncUploadPacket(bodyConfig.toSyncData()));
+            ClientPlayNetworking.send(new BodySyncUploadPacket(syncData));
+            lastSentConfig = syncData;
         }
     }
 
@@ -73,9 +85,19 @@ public final class AnatomicaClientNetworking {
     public static void loadAndSyncLocalConfig(UUID uuid) {
         BodyConfig config = ClientBodyConfigStorage.load(uuid).orElseGet(() -> EntityBodyData.INSTANCE.get(uuid));
         EntityBodyData.INSTANCE.put(uuid, config);
-        if (ClientPlayNetworking.canSend(BodySyncUploadPacket.TYPE)) {
-            ClientPlayNetworking.send(new BodySyncUploadPacket(config.toSyncData()));
+        BodySyncData syncData = config.toSyncData();
+        if (lastSentConfig != null && lastSentConfig.equals(syncData)) {
+            return;
         }
+        if (ClientPlayNetworking.canSend(BodySyncUploadPacket.TYPE)) {
+            ClientPlayNetworking.send(new BodySyncUploadPacket(syncData));
+            lastSentConfig = syncData;
+        }
+    }
+
+    public static void clearSendState() {
+        lastSentConfig = null;
+        lastSentFlexiIntegration = null;
     }
 
     private static BodyConfig requireClientConfig(IBodyConfig config) {
