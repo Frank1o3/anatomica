@@ -28,7 +28,6 @@ public final class CharacterSettingsScreen extends BaseFranklyScreen {
     private static final int PANEL_HEIGHT = 330;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
     private static final Identifier CONTROL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "control");
-    private static final Identifier ACCENT_STYLE = Identifier.fromNamespaceAndPath("anatomica", "accent");
     private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private BodyConfig working;
@@ -36,7 +35,7 @@ public final class CharacterSettingsScreen extends BaseFranklyScreen {
 
     public CharacterSettingsScreen(@Nullable Screen parent) {
         super(Component.translatable("screen.anatomica.character_settings"), parent, PANEL_WIDTH, PANEL_HEIGHT);
-        setUiStyle(PANEL_STYLE);
+        setUiStyle(PANEL_STYLE, "panel");
     }
 
     @Override
@@ -75,7 +74,8 @@ public final class CharacterSettingsScreen extends BaseFranklyScreen {
                         reloadAfterBodyScreen = true;
                         Minecraft.getInstance().gui.setScreen(new BodyCustomizationScreen(this));
                     })
-                    .style(ACCENT_STYLE)
+                    .style(CONTROL_STYLE)
+                    .variant("primary")
                     .animation(HOVER_ANIMATION)
                     .build());
             y += 30;
@@ -147,6 +147,7 @@ public final class CharacterSettingsScreen extends BaseFranklyScreen {
                 .message(Component.translatable("gui.done"))
                 .onPress(button -> onClose())
                 .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
                 .build());
     }
 

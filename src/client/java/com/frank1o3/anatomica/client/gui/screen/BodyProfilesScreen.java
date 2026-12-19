@@ -22,6 +22,7 @@ public final class BodyProfilesScreen extends BaseFranklyScreen {
     private static final int PANEL_HEIGHT = 300;
     private static final Identifier PANEL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "body_studio");
     private static final Identifier CONTROL_STYLE = Identifier.fromNamespaceAndPath("anatomica", "control");
+    private static final Identifier HOVER_ANIMATION = Identifier.fromNamespaceAndPath("anatomica", "soft_lift");
 
     private final BodyConfig currentConfig;
     private final Consumer<BodyConfig> applyProfile;
@@ -36,7 +37,7 @@ public final class BodyProfilesScreen extends BaseFranklyScreen {
         this.applyProfile = applyProfile;
         this.profiles = BodyProfileStorage.list();
         this.selectedProfile = profiles.isEmpty() ? null : profiles.getFirst();
-        setUiStyle(PANEL_STYLE);
+        setUiStyle(PANEL_STYLE, "panel");
     }
 
     @Override
@@ -59,6 +60,8 @@ public final class BodyProfilesScreen extends BaseFranklyScreen {
                 .message(Component.translatable("button.anatomica.profile_save"))
                 .onPress(button -> saveProfile())
                 .style(CONTROL_STYLE)
+                .variant("primary")
+                .animation(HOVER_ANIMATION)
                 .build());
 
         if (!profiles.isEmpty()) {
@@ -71,12 +74,15 @@ public final class BodyProfilesScreen extends BaseFranklyScreen {
                     .labelMapper(Component::literal)
                     .onSelect(value -> selectedProfile = value)
                     .style(CONTROL_STYLE)
+                    .animation(HOVER_ANIMATION)
                     .build());
             addRenderableWidget(FranklyButton.builder()
                     .bounds(x + width - loadWidth, panelY() + 119, loadWidth, 22)
                     .message(Component.translatable("button.anatomica.profile_load"))
                     .onPress(button -> loadProfile())
                     .style(CONTROL_STYLE)
+                    .variant("primary")
+                    .animation(HOVER_ANIMATION)
                     .build());
         }
 
@@ -85,6 +91,7 @@ public final class BodyProfilesScreen extends BaseFranklyScreen {
                 .message(Component.translatable("gui.done"))
                 .onPress(button -> onClose())
                 .style(CONTROL_STYLE)
+                .animation(HOVER_ANIMATION)
                 .build());
     }
 

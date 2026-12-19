@@ -13,18 +13,18 @@ Anatomica adds customizable body shapes and physics-driven mesh attachments to p
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4.1
 - Fabric Loader 0.20.1 or newer
 - Fabric API
 - Java 25 or newer
-- [FranklyLib 1.3.0 or newer](https://modrinth.com/mod/franklylib) ([GitHub releases](https://github.com/Frank1o3/franklylib/releases))
-- [FlexiCollision 0.1.7 or newer](https://modrinth.com/mod/flexicollision) is optional and recommended for articulated player collisions.
+- [FranklyLib 1.3.4 or newer](https://github.com/Frank1o3/franklylib/releases)
+- [FlexiCollision 0.1.8 or newer](https://github.com/Frank1o3/flexicollision/releases) is optional and recommended for articulated player collisions.
 
-Install FlexiCollision 0.1.7 or newer on both client and server. Leave **FlexiCollision integration** enabled in Anatomica's solver settings to request deformable player colliders and send Anatomica's animated body AABBs plus one deformable mesh per breast. This setting works independently of Anatomica's **Independent Sides** physics option. `/flexicollision status` reports the active collider source and received collider counts.
+Install FlexiCollision 0.1.8 or newer on both client and server. Leave **FlexiCollision integration** enabled in Anatomica's solver settings to request deformable player colliders and send Anatomica's animated body AABBs plus one deformable mesh per breast. This setting works independently of Anatomica's **Independent Sides** physics option. `/flexicollision status` reports the active collider source and received collider counts.
 
 ## Installation
 
-Install Fabric Loader and Fabric API for Minecraft 26.3. Download the Anatomica and FranklyLib `.jar` files from Modrinth or GitHub Releases, then put both in the instance's `mods` folder. FlexiCollision is an optional, recommended collision backend; Anatomica continues to load without it.
+Install Fabric Loader and Fabric API for Minecraft 26.4.1. Download Anatomica 1.5.1 and FranklyLib 1.3.4 `.jar` files from [GitHub Releases](https://github.com/Frank1o3/anatomica/releases) and [FranklyLib Releases](https://github.com/Frank1o3/franklylib/releases), then put both in the instance's `mods` folder. FlexiCollision is an optional, recommended collision backend; Anatomica continues to load without it.
 
 For local development, Gradle automatically uses a sibling `../franklylib` checkout when present, so changes to the library can be compiled here without publishing a Maven artifact first.
 

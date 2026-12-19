@@ -33,6 +33,7 @@ public final class BodyShapeAttachment {
             RIGHT_LEG = 3, LEFT_LEG = 4, RIGHT_PANTS = 5, LEFT_PANTS = 6,
             RIGHT_ARM = 7, LEFT_ARM = 8, HEAD = 9;
     private static final float STEP = 0.125f;
+    private static final float ARMOR_BREAST_OVERLAY_SCALE = 1.015f;
     private static final Map<net.minecraft.resources.Identifier, IDeformableModel> MODELS = new ConcurrentHashMap<>();
     private final boolean armorModel;
     private final boolean armorLeggings;
@@ -191,11 +192,16 @@ public final class BodyShapeAttachment {
         boolean wearingChestArmor = usesInArmorPhysicsPath();
         IPhysicsEngine renderEngine = wearingChestArmor && !shape.armorPhysicsEnabled() ? null : engine;
         Vec3[] positions = new BoundMeshDeformer(model, renderEngine, shape.size()).deform(mesh, partialTick);
-        float armorSurfaceOffset = armorModel ? 0.015f : 0.0f;
+        float overlayScale = armorModel ? ARMOR_BREAST_OVERLAY_SCALE : 1.0f;
+        Vec3 pivot = model.sizePivot();
+        float armorSurfaceOffset = armorModel ? 0.025f : 0.0f;
         float[] transformed = new float[3];
         for (int i = 0; i < positions.length; i++) {
             Vec3 p = positions[i];
-            BodyAttachmentMath.transformBreastPoint(shape, side, p.x(), p.y(), p.z(),
+            float x = pivot.x() + (p.x() - pivot.x()) * overlayScale;
+            float y = pivot.y() + (p.y() - pivot.y()) * overlayScale;
+            float z = pivot.z() + (p.z() - pivot.z()) * overlayScale;
+            BodyAttachmentMath.transformBreastPoint(shape, side, x, y, z,
                     armorSurfaceOffset, transformed, 0);
             positions[i] = new Vec3(transformed[0], transformed[1], transformed[2]);
         }

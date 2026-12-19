@@ -32,7 +32,7 @@ public final class SolverDiagnosticsScreen extends BaseFranklyScreen {
         this.simdAvailable = SimdSupport.isAvailable() && AnatomicaRegistries.PHYSICS_ENGINES.containsKey(
                 Identifier.fromNamespaceAndPath("anatomica", "softbody_simd"));
         this.flexiCollisionAvailable = FlexiCollisionBridge.isCompatible();
-        setUiStyle(PANEL_STYLE);
+        setUiStyle(PANEL_STYLE, "panel");
     }
 
     @Override

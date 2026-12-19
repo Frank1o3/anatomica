@@ -77,7 +77,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
     private FaceUVPicker faceUvPicker;
     public BodyCustomizationScreen(@Nullable Screen parent) {
         super(Component.empty(), parent, preferredPanelWidth(), PANEL_HEIGHT);
-        setUiStyle(PANEL_STYLE);
+        setUiStyle(PANEL_STYLE, "panel");
     }
 
     private static int preferredPanelWidth() {
@@ -143,6 +143,7 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                 .entity(() -> Minecraft.getInstance().player)
                 .lockedScale(1.0f)
                 .style(PREVIEW_STYLE)
+                .variant("panel")
                 .build());
     }
 
@@ -157,7 +158,8 @@ public final class BodyCustomizationScreen extends BaseFranklyScreen {
                     .bounds(x, y, NAV_WIDTH, 20)
                     .message(Component.translatable("tab.anatomica." + tab.name().toLowerCase()))
                     .onPress(button -> switchTab(tab))
-                    .style(tab == currentTab ? ACCENT_STYLE : CONTROL_STYLE)
+                    .style(CONTROL_STYLE)
+                    .variant(tab == currentTab ? "selected" : "default")
                     .build());
             y += 22;
         }
