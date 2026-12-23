@@ -12,7 +12,7 @@
   "border": { "type": "rounded", "radius": 9, "width": 1 },
   "colors": {
     "background": "$surface", "hover_background": "$surface", "disabled_background": "#C9101526",
-    "border": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
+    "border_color": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
   },
   "components": {
     "screen": {

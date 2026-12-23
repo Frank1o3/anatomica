@@ -16,12 +16,12 @@
   "border": { "type": "rounded", "radius": 4, "width": 1 },
   "colors": {
     "background": "$surface", "hover_background": "$surface_hover", "disabled_background": "$surface_disabled",
-    "border": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
+    "border_color": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
   },
   "components": {
     "button": {
       "states": {
-        "focused": { "border": "$focus" },
+        "focused": { "border_color": "$focus" },
         "disabled": { "disabled_text": "$text_muted" }
       },
       "variants": {
@@ -37,7 +37,7 @@
           "text": "#FFFFFFFF",
           "states": {
             "hover": { "hover_background": "$accent_hover" },
-            "focused": { "border": "$focus" }
+            "focused": { "border_color": "$focus" }
           }
         }
       }
@@ -45,17 +45,17 @@
     "checkbox": {
       "states": {
         "selected": { "accent": "$accent" },
-        "focused": { "border": "$focus" }
+        "focused": { "border_color": "$focus" }
       }
     },
     "dropdown": {
       "states": {
-        "expanded": { "border": "$focus" },
-        "focused": { "border": "$focus" }
+        "expanded": { "border_color": "$focus" },
+        "focused": { "border_color": "$focus" }
       }
     },
-    "input": { "states": { "focused": { "border": "$focus" } } },
-    "number_input": { "states": { "focused": { "border": "$focus" } } },
+    "input": { "states": { "focused": { "border_color": "$focus" } } },
+    "number_input": { "states": { "focused": { "border_color": "$focus" } } },
     "slider": { "states": { "focused": { "accent": "$accent_hover" } } },
     "tab_bar": {
       "states": {

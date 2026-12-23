@@ -16,6 +16,6 @@
   "border": { "type": "rounded", "radius": 5, "width": 1 },
   "colors": {
     "background": "$surface", "hover_background": "$surface_hover", "disabled_background": "$surface_disabled",
-    "border": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
+    "border_color": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
   }
 }

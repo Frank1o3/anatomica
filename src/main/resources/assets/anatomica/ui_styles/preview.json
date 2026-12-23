@@ -14,12 +14,12 @@
   "border": { "type": "rounded", "radius": 7, "width": 1 },
   "colors": {
     "background": "$surface", "hover_background": "$surface_hover", "disabled_background": "$surface_disabled",
-    "border": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
+    "border_color": "$border", "text": "$text", "disabled_text": "$text_muted", "accent": "$accent"
   },
   "components": {
     "entity_preview": {
       "variants": {
-        "panel": { "border": "$border" }
+        "panel": { "border_color": "$border" }
       }
     }
   }
