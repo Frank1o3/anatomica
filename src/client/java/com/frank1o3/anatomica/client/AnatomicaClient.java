@@ -13,6 +13,7 @@ import com.frank1o3.anatomica.client.render.ModelMeshCache;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -41,6 +42,17 @@ public class AnatomicaClient implements ClientModInitializer {
         registerResourceReloadListener();
         BodyPhysicsTicker.register();
         registerKeybind();
+        registerSkinLayersIntegration();
+    }
+
+    private void registerSkinLayersIntegration() {
+        if (!FabricLoader.getInstance().isModLoaded("skinlayers3d")) return;
+        try {
+            Class.forName("com.frank1o3.anatomica.client.integration.SkinLayers3DIntegration")
+                    .getMethod("install").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            Anatomica.LOGGER.warn("Could not initialize 3D Skin Layers compatibility", exception);
+        }
     }
 
     private void registerResourceReloadListener() {

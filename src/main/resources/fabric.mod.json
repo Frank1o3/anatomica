@@ -38,6 +38,7 @@
 		"franklylib": ">=${franklylib_version}"
 	},
 	"suggests": {
-		"flexicollision": ">=${flexicollision_version}"
+		"flexicollision": ">=${flexicollision_version}",
+		"skinlayers3d": "*"
 	}
 }

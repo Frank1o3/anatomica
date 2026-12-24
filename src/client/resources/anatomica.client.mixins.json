@@ -5,6 +5,7 @@
 	"client": [
 		"LivingEntityRendererMixin",
 		"HumanoidArmorLayerMixin",
+		"EMFModelPartMixin",
 		"ModelPartMixin",
 		"PlayerModelMixin",
 		"PlayerHurtSoundMixin",

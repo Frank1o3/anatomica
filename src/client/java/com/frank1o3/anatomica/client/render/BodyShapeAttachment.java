@@ -15,12 +15,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EquipmentSlot;
 import java.util.UUID;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -166,10 +168,7 @@ public final class BodyShapeAttachment {
         // a second, armor-textured layer above it. Do not suppress the skin
         // layer just because the chest slot is occupied (elytra use their own
         // render layer and never reach HumanoidArmorLayer).
-        IDeformableModel model = MODELS.computeIfAbsent(shape.modelId(), id -> {
-            ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
-            return factory.create();
-        });
+        IDeformableModel model = modelFor(shape);
         if (model == null) return;
         ClientBodyPhysics physics = ClientBodyPhysics.get(uuid);
         physics.ensureEngines(shape);
@@ -181,6 +180,167 @@ public final class BodyShapeAttachment {
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
         renderBreast(model, pose, consumer, light, overlay, color, shape, physics.leftEngine(), -1, partialTick);
         renderBreast(model, pose, consumer, light, overlay, color, shape, physics.rightEngine(), 1, partialTick);
+    }
+
+    private static IDeformableModel modelFor(IBodyConfig shape) {
+        return MODELS.computeIfAbsent(shape.modelId(), id -> {
+            ModelFactory factory = AnatomicaRegistries.INNER_MODELS.get(id).get().value();
+            return factory.create();
+        });
+    }
+
+    public SkinLayerTorsoDeformer skinLayerTorsoDeformer() {
+        if (config == null || armorModel) return null;
+        boolean female = config.gender() == Gender.FEMALE;
+        boolean deformTorso = female && config.bodyShapeEnabled()
+                && (config.waist() > 0 || config.hips() > 0 || config.seatDepth() > 0);
+        boolean deformBreasts = female && config.breastsEnabled() && currentState != null
+                && (currentState.chestEquipment.isEmpty() || config.showInArmor());
+        if (!deformTorso && !deformBreasts) return null;
+        return new SkinLayerTorsoDeformer(config, deformTorso, deformBreasts);
+    }
+
+    /** Snapshot of Anatomica's torso profile for one 3D Skin Layers mesh render. */
+    public static final class SkinLayerTorsoDeformer {
+        private static final Map<ModelPart.Cube, ModelPart.Polygon[]> ORIGINAL_CUBES =
+                java.util.Collections.synchronizedMap(new WeakHashMap<>());
+        private final IBodyConfig shape;
+        private final boolean deformTorso;
+        private final float centerY;
+        private final float[] centersX = new float[2];
+        private final float[] radiiX = new float[2];
+        private final float[] radiiY = new float[2];
+        private final float[] bulges = new float[2];
+
+        private SkinLayerTorsoDeformer(IBodyConfig shape, boolean deformTorso, boolean deformBreasts) {
+            this.shape = shape;
+            this.deformTorso = deformTorso;
+            if (!deformBreasts) {
+                centerY = 0;
+                return;
+            }
+
+            IDeformableModel model = modelFor(shape);
+            if (model == null || model.baseVertices().length == 0) {
+                centerY = 0;
+                return;
+            }
+            float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
+            float minY = Float.POSITIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+            float minZ = Float.POSITIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
+            for (var vertex : model.baseVertices()) {
+                Vec3 p = vertex.restPosition();
+                minX = Math.min(minX, p.x()); maxX = Math.max(maxX, p.x());
+                minY = Math.min(minY, p.y()); maxY = Math.max(maxY, p.y());
+                minZ = Math.min(minZ, p.z()); maxZ = Math.max(maxZ, p.z());
+            }
+
+            float scale = (0.5f + shape.size()) * model.renderScale();
+            Vec3 pivot = model.sizePivot();
+            float localCenterX = pivot.x() * (1.0f - scale);
+            float localCenterY = pivot.y() * (1.0f - scale);
+            float localCenterZ = pivot.z() * (1.0f - scale);
+            float radiusX = Math.max(Math.abs(minX - pivot.x()), Math.abs(maxX - pivot.x())) * scale;
+            float radiusY = Math.max(Math.abs(minY - pivot.y()), Math.abs(maxY - pivot.y())) * scale;
+            float radiusZ = Math.max(Math.abs(minZ - pivot.z()), Math.abs(maxZ - pivot.z())) * scale;
+            float angle = Math.min(shape.cleavage() * 100.0f, 10.0f) * (float) Math.PI / 180.0f;
+            float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+            centerY = (BodyAttachmentMath.BASE_Y_OFFSET + shape.offsetY() + localCenterY) * 16.0f;
+            float widthRatio = BodyAttachmentMath.torsoWidthRatio(centerY, shape);
+            for (int i = 0; i < 2; i++) {
+                int side = i == 0 ? -1 : 1;
+                float sideSign = -Math.signum((float) side);
+                float anchorX = shape.offsetX() + sideSign * (BodyAttachmentMath.SIDE_X_OFFSET + shape.spread());
+                centersX[i] = (anchorX + localCenterX * cos + localCenterZ * sin) * 16.0f * widthRatio;
+                radiiX[i] = Math.max(0.01f,
+                        (radiusX * Math.abs(cos) + radiusZ * Math.abs(sin)) * 16.0f * widthRatio);
+                radiiY[i] = Math.max(0.01f, radiusY * 16.0f);
+                float localFront = -localCenterX * sin + localCenterZ * cos;
+                float frontRadius = radiusX * Math.abs(sin) + radiusZ * Math.abs(cos);
+                bulges[i] = Math.max(0, (shape.offsetZ() - localFront + frontRadius) * 16.0f);
+            }
+        }
+
+        /** The coordinates are model pixels before the skin layer's own transform. */
+        public void transform(Vector3f normal, Vector4f[] vertices) {
+            float sourceXTotal = 0, yTotal = 0;
+            float normalGradientX = 0, normalGradientY = 0;
+            for (Vector4f vertex : vertices) {
+                float sourceX = vertex.x();
+                float x = sourceX;
+                float y = vertex.y();
+                float z = vertex.z();
+                if (deformTorso) {
+                    x *= BodyAttachmentMath.torsoWidthRatio(y, shape);
+                    if (z > 0) {
+                        float t = Math.max(0.0f, Math.min(1.0f, (y - 7.0f) / 5.0f));
+                        float pelvis = t * t * (3.0f - 2.0f * t);
+                        float rear = (shape.seatDepth() * 0.8f
+                                + (shape.hips() + shape.thighShape()) * 0.25f) * pelvis;
+                        z += rear * Math.min(z / 2.0f, 1.0f);
+                    }
+                }
+                if (bulges[0] > 0 || bulges[1] > 0) {
+                    for (int i = 0; i < 2; i++) {
+                        if (z >= -1.25f || bulges[i] <= 0) continue;
+                        float dx = (x - centersX[i]) / radiiX[i];
+                        float dy = (y - centerY) / radiiY[i];
+                        float radiusSquared = dx * dx + dy * dy;
+                        if (radiusSquared >= 1.0f) continue;
+                        float falloff = 1.0f - radiusSquared;
+                        z -= bulges[i] * falloff * falloff;
+                        normalGradientX += -4.0f * bulges[i] * falloff * dx / radiiX[i];
+                        normalGradientY += -4.0f * bulges[i] * falloff * dy / radiiY[i];
+                    }
+                }
+                vertex.set(x, y, z, vertex.w());
+                sourceXTotal += sourceX;
+                yTotal += y;
+            }
+
+            if (deformTorso && normal.x != 0) {
+                float averageY = yTotal / vertices.length;
+                float ratio = BodyAttachmentMath.torsoWidthRatio(averageY, shape);
+                float derivative = (BodyAttachmentMath.torsoWidthRatio(averageY + 0.05f, shape)
+                        - BodyAttachmentMath.torsoWidthRatio(averageY - 0.05f, shape)) / 0.1f;
+                normal.x /= ratio;
+                normal.y -= (sourceXTotal / vertices.length) * derivative / ratio * normal.x;
+            }
+            if (normal.z < 0) {
+                normal.x += normal.z * normalGradientX / vertices.length;
+                normal.y += normal.z * normalGradientY / vertices.length;
+            }
+            normal.normalize();
+        }
+
+        /** Restores the source cube so repeated renders do not compound deformation. */
+        public void reset(ModelPart.Cube cube) {
+            ModelPart.Polygon[] original = ORIGINAL_CUBES.computeIfAbsent(cube, part -> part.polygons.clone());
+            System.arraycopy(original, 0, cube.polygons, 0, original.length);
+        }
+
+        /** Applies the same deformation to 3D Skin Layers' optional fast render cubes. */
+        public void transform(ModelPart.Cube cube) {
+            for (int polygonIndex = 0; polygonIndex < cube.polygons.length; polygonIndex++) {
+                ModelPart.Polygon polygon = cube.polygons[polygonIndex];
+                ModelPart.Vertex[] source = polygon.vertices();
+                Vector4f[] positions = new Vector4f[source.length];
+                for (int vertexIndex = 0; vertexIndex < source.length; vertexIndex++) {
+                    ModelPart.Vertex vertex = source[vertexIndex];
+                    positions[vertexIndex] = new Vector4f(vertex.x(), vertex.y(), vertex.z(), 1.0f);
+                }
+                Vector3f normal = new Vector3f(polygon.normal());
+                transform(normal, positions);
+                ModelPart.Vertex[] transformed = new ModelPart.Vertex[source.length];
+                for (int vertexIndex = 0; vertexIndex < source.length; vertexIndex++) {
+                    ModelPart.Vertex vertex = source[vertexIndex];
+                    Vector4f position = positions[vertexIndex];
+                    transformed[vertexIndex] = new ModelPart.Vertex(position.x(), position.y(), position.z(),
+                            vertex.u(), vertex.v());
+                }
+                cube.polygons[polygonIndex] = new ModelPart.Polygon(transformed, normal);
+            }
+        }
     }
 
     private void renderBreast(IDeformableModel model, PoseStack.Pose pose, VertexConsumer consumer,
